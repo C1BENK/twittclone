@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSSO } from "@clerk/expo";
 import { useSignIn } from "@clerk/react/legacy";
+import * as Linking from "expo-linking";
 import { Alert, Platform } from "react-native";
 
 type SocialStrategy = "oauth_google" | "oauth_apple";
@@ -47,19 +48,58 @@ export const useSocialAuth = () => {
         return;
       }
 
-      const result = await startSSOFlow({ strategy });
+      // Explicit redirect back into the app. This URL must be allowlisted in
+      // the Clerk Dashboard (Native applications -> Redirect URLs), otherwise
+      // Clerk will not append the rotating_token_nonce and no session is
+      // created: "mobile://sso-callback" for a development/production build,
+      // the exp://... URL printed by Metro when running in Expo Go.
+      const redirectUrl = Linking.createURL("sso-callback");
+      const result = await startSSOFlow({ strategy, redirectUrl });
 
       if (result.createdSessionId && result.setActive) {
         await result.setActive({ session: result.createdSessionId });
         return;
       }
 
-      if (result.authSessionResult?.type === "success") {
+      // User dismissed the provider sheet: stay silent.
+      if (
+        result.authSessionResult?.type === "cancel" ||
+        result.authSessionResult?.type === "dismiss"
+      ) {
+        return;
+      }
+
+      // startSSOFlow already performs the sign-up transfer internally
+      // (signIn.firstFactorVerification.status === "transferable" ->
+      // signUp.create({ transfer: true })). What can still be missing is a
+      // completed session: a new account may owe required fields, or the
+      // sign-in may need a second factor. Never swallow that silently.
+      const { signIn: resultSignIn, signUp: resultSignUp } = result;
+
+      if (resultSignUp?.status === "missing_requirements") {
+        const missing = resultSignUp.missingFields.join(", ");
         Alert.alert(
           "Sign in incomplete",
-          "The provider returned without a session. Please try again."
+          `Your account still needs: ${missing}. ` +
+            "Make those fields optional in the Clerk Dashboard " +
+            "(User & authentication) or complete them to continue."
         );
+        return;
       }
+
+      if (resultSignIn?.status && resultSignIn.status !== "complete") {
+        Alert.alert(
+          "Sign in incomplete",
+          `Additional verification is required (${resultSignIn.status}). Please try again.`
+        );
+        return;
+      }
+
+      Alert.alert(
+        "Sign in incomplete",
+        "The provider returned without a session. " +
+          `Check that ${redirectUrl} is allowlisted in the Clerk Dashboard, then try again.`
+      );
     } catch (error) {
       console.log("Error in social auth", error);
 
