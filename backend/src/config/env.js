@@ -1,0 +1,26 @@
+import dotenv from "dotenv";
+
+dotenv.config();
+
+export const ENV = {
+  PORT: Number(process.env.PORT) || 5001,
+  NODE_ENV: process.env.NODE_ENV || "development",
+  MONGO_URI: process.env.MONGO_URI,
+  CLERK_PUBLISHABLE_KEY: process.env.CLERK_PUBLISHABLE_KEY,
+  CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY,
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+  CORS_ORIGIN: process.env.CORS_ORIGIN || "",
+  TRUST_PROXY: process.env.TRUST_PROXY === "true",
+};
+
+const REQUIRED_KEYS = ["MONGO_URI", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY"];
+
+export const validateEnv = () => {
+  const missing = REQUIRED_KEYS.filter((key) => !ENV[key]);
+
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
+  }
+};

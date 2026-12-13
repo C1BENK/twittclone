@@ -1,0 +1,52 @@
+import {
+  differenceInHours,
+  differenceInMinutes,
+  differenceInSeconds,
+  format,
+  isThisYear,
+} from "date-fns";
+
+export const formatRelativeTime = (value: string | Date) => {
+  const date = new Date(value);
+  const now = new Date();
+  const seconds = differenceInSeconds(now, date);
+
+  if (seconds < 60) return "now";
+
+  const minutes = differenceInMinutes(now, date);
+  if (minutes < 60) return `${minutes}m`;
+
+  const hours = differenceInHours(now, date);
+  if (hours < 24) return `${hours}h`;
+
+  return isThisYear(date) ? format(date, "MMM d") : format(date, "MMM d, yyyy");
+};
+
+export const formatJoinedDate = (value: string | Date) => format(new Date(value), "MMMM yyyy");
+
+export const formatCount = (count: number) => {
+  if (count < 1000) return `${count}`;
+  if (count < 1_000_000) return `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}K`;
+  return `${(count / 1_000_000).toFixed(1)}M`;
+};
+
+export const getDisplayName = (user?: {
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+} | null) => {
+  if (!user) return "Unknown";
+  const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
+  return fullName || user.username || "Unknown";
+};
+
+export const getInitials = (
+  user?: { firstName?: string; lastName?: string; username?: string } | null
+) => {
+  if (!user) return "?";
+
+  const first = user.firstName?.[0] || user.username?.[0] || "";
+  const last = user.lastName?.[0] || "";
+
+  return `${first}${last}`.toUpperCase() || "?";
+};

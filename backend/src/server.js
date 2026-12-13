@@ -1,0 +1,90 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { clerkMiddleware } from "@clerk/express";
+
+import { ENV, validateEnv } from "./config/env.js";
+import { connectDB, disconnectDB } from "./config/db.js";
+import { errorHandler, notFound } from "./middleware/error.middleware.js";
+import { apiLimiter } from "./middleware/rateLimit.middleware.js";
+import commentRoutes from "./routes/comment.route.js";
+import notificationRoutes from "./routes/notification.route.js";
+import postRoutes from "./routes/post.route.js";
+import userRoutes from "./routes/user.route.js";
+
+validateEnv();
+
+const app = express();
+const allowedOrigins = ENV.CORS_ORIGIN.split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (ENV.TRUST_PROXY) {
+  app.set("trust proxy", 1);
+}
+
+app.disable("x-powered-by");
+app.use(helmet({ crossOriginResourcePolicy: false }));
+app.use(
+  cors({
+    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+app.use(clerkMiddleware());
+
+app.get("/", (_req, res) => res.json({ status: "ok", service: "x-clone-api" }));
+app.get("/api/health", (_req, res) =>
+  res.json({ status: "ok", uptime: process.uptime(), environment: ENV.NODE_ENV })
+);
+
+app.use("/api", apiLimiter);
+app.use("/api/users", userRoutes);
+app.use("/api/posts", postRoutes);
+app.use("/api/comments", commentRoutes);
+app.use("/api/notifications", notificationRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+let server;
+
+const startServer = async () => {
+  try {
+    await connectDB();
+    server = app.listen(ENV.PORT, () => {
+      console.log(`Server running on port ${ENV.PORT} (${ENV.NODE_ENV})`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
+};
+
+const shutdown = async (signal) => {
+  console.log(`${signal} received, shutting down gracefully`);
+
+  if (server) {
+    server.close(async () => {
+      await disconnectDB();
+      process.exit(0);
+    });
+
+    setTimeout(() => process.exit(1), 10000).unref();
+  } else {
+    await disconnectDB();
+    process.exit(0);
+  }
+};
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+
+startServer();
+
+export { app };
