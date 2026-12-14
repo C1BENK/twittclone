@@ -110,3 +110,9 @@ if (!ENV.VERCEL) {
 }
 
 export { app };
+
+// Vercel's builder also auto-detects this file as a server entry point
+// for the "/" path and invokes it directly, which requires a default
+// export holding the Express handler. Without it, "/" fails with
+// FUNCTION_INVOCATION_FAILED ("Invalid export found in module").
+export default app;
