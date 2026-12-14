@@ -10,6 +10,7 @@ import { Alert } from "react-native";
 import { useApiClient, postApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
 import type { Post, PostsResponse } from "../utils/types";
+import { useCurrentUser } from "./useCurrentUser";
 
 type Feed = "for-you" | "following";
 
@@ -25,7 +26,16 @@ const togglePostLike = (post: Post, postId: string) =>
 export const usePosts = (username?: string, feed: Feed = "for-you") => {
   const api = useApiClient();
   const queryClient = useQueryClient();
+  const {
+    currentUser,
+    error: currentUserError,
+    refetch: refetchCurrentUser,
+  } = useCurrentUser();
   const queryKey = username ? ["userPosts", username] : ["posts", feed];
+
+  // Every feed endpoint requires the signed-in user to exist in the database.
+  // Waiting for it prevents the first request from 404ing before sync finishes.
+  const hasUser = Boolean(currentUser);
 
   const query = useInfiniteQuery({
     queryKey,
@@ -34,6 +44,7 @@ export const usePosts = (username?: string, feed: Feed = "for-you") => {
         ? postApi.getUserPosts(api, username, pageParam)
         : postApi.getPosts(api, pageParam, feed),
     initialPageParam: 1,
+    enabled: hasUser,
     getNextPageParam: (lastPage) =>
       lastPage.pagination.hasMore ? lastPage.pagination.page + 1 : undefined,
   });
@@ -95,12 +106,15 @@ export const usePosts = (username?: string, feed: Feed = "for-you") => {
 
   return {
     posts,
-    isLoading: query.isLoading,
+    isLoading: query.isLoading || (!hasUser && !currentUserError),
     isRefetching: query.isRefetching,
     isFetchingNextPage: query.isFetchingNextPage,
     hasNextPage: Boolean(query.hasNextPage),
-    error: query.error,
-    refetch: query.refetch,
+    error: query.error ?? currentUserError,
+    refetch: async () => {
+      await refetchCurrentUser();
+      return query.refetch();
+    },
     fetchNextPage: query.fetchNextPage,
     toggleLike: likeMutation.mutate,
     deletePost: deleteMutation.mutate,

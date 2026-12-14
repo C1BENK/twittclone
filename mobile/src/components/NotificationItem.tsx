@@ -28,42 +28,43 @@ const NotificationItem = ({
   const action = isReplyLike ? "liked your reply" : meta.action;
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.row,
-        !notification.read && styles.unread,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={styles.iconColumn}>
-        <Ionicons name={meta.icon} size={20} color={meta.color} />
-      </View>
+    // Plain View row: the delete Pressable must not be nested inside the
+    // row Pressable (invalid nested <button> on react-native-web).
+    <View style={[styles.row, !notification.read && styles.unread]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel="Open notification"
+        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+      >
+        <View style={styles.iconColumn}>
+          <Ionicons name={meta.icon} size={20} color={meta.color} />
+        </View>
 
-      <Avatar user={notification.from} size={32} />
+        <Avatar user={notification.from} size={32} />
 
-      <View style={styles.body}>
-        <Text style={styles.text}>
-          <Text style={styles.name}>{getDisplayName(notification.from)}</Text>
-          {notification.from.verified ? (
-            <Ionicons name="checkmark-circle" size={14} color={colors.blue} />
+        <View style={styles.body}>
+          <Text style={styles.text}>
+            <Text style={styles.name}>{getDisplayName(notification.from)}</Text>
+            {notification.from.verified ? (
+              <Ionicons name="checkmark-circle" size={14} color={colors.blue} />
+            ) : null}
+            <Text style={styles.action}> {action}</Text>
+          </Text>
+
+          {notification.comment ? (
+            <Text style={styles.preview} numberOfLines={2}>
+              {notification.comment.content}
+            </Text>
+          ) : notification.post?.content ? (
+            <Text style={styles.preview} numberOfLines={1}>
+              {notification.post.content}
+            </Text>
           ) : null}
-          <Text style={styles.action}> {action}</Text>
-        </Text>
 
-        {notification.comment ? (
-          <Text style={styles.preview} numberOfLines={2}>
-            {notification.comment.content}
-          </Text>
-        ) : notification.post?.content ? (
-          <Text style={styles.preview} numberOfLines={1}>
-            {notification.post.content}
-          </Text>
-        ) : null}
-
-        <Text style={styles.time}>{formatRelativeTime(notification.createdAt)}</Text>
-      </View>
+          <Text style={styles.time}>{formatRelativeTime(notification.createdAt)}</Text>
+        </View>
+      </Pressable>
 
       <Pressable
         onPress={onDelete}
@@ -74,7 +75,7 @@ const NotificationItem = ({
       >
         <Ionicons name="close" size={16} color={colors.textSecondary} />
       </Pressable>
-    </Pressable>
+    </View>
   );
 };
 
@@ -91,6 +92,13 @@ const styles = StyleSheet.create({
   },
   unread: {
     backgroundColor: colors.blueSoft,
+  },
+  main: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    minWidth: 0,
   },
   pressed: {
     backgroundColor: colors.surfaceElevated,

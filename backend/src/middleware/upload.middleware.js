@@ -1,6 +1,7 @@
 import multer from "multer";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+// 4MB keeps uploads under Vercel's 4.5MB serverless request-body limit.
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
 const upload = multer({
   storage: multer.memoryStorage(),

@@ -57,11 +57,10 @@ const postSchema = new mongoose.Schema(
   }
 );
 
-postSchema.pre("validate", function validateContent(next) {
+postSchema.pre("validate", function validateContent() {
   if (!this.content && !this.image) {
     this.invalidate("content", "Post must contain text or an image");
   }
-  next();
 });
 
 postSchema.index({ createdAt: -1 });

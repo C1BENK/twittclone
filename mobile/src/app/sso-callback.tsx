@@ -4,18 +4,14 @@ import { useEffect } from "react";
 
 import LoadingScreen from "../components/LoadingScreen";
 
-// Completes the popup handshake started by useSSO's openAuthSessionAsync on web.
+// Finishes the native OAuth session opened by Clerk's Expo `useSSO` hook.
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SSOCallbackScreen() {
   const router = useRouter();
 
   useEffect(() => {
-    // In a popup, the opener closes this window once it receives the callback.
-    if (typeof window !== "undefined" && window.opener) return;
-
-    // Opened as a normal page: there is no pending auth session to complete.
-    const timeout = setTimeout(() => router.replace("/"), 100);
+    const timeout = setTimeout(() => router.replace("/"), 150);
     return () => clearTimeout(timeout);
   }, [router]);
 

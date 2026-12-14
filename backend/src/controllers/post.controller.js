@@ -5,7 +5,12 @@ import Comment from "../models/comment.model.js";
 import Notification from "../models/notification.model.js";
 import Post from "../models/post.model.js";
 import User from "../models/user.model.js";
-import { destroyImage, uploadImageBuffer } from "../config/cloudinary.js";
+import {
+  destroyImage,
+  saveImageLocally,
+  uploadImageBuffer,
+} from "../config/cloudinary.js";
+import { ENV } from "../config/env.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
 import { PUBLIC_USER_FIELDS, serializePost } from "../utils/serialize.js";
 import { createNotification, removeNotification } from "../utils/notification.js";
@@ -108,9 +113,34 @@ export const createPost = asyncHandler(async (req, res) => {
   let imagePublicId = "";
 
   if (req.file) {
-    const uploaded = await uploadImageBuffer(req.file.buffer);
-    image = uploaded.secure_url;
-    imagePublicId = uploaded.public_id;
+    try {
+      const uploaded = await uploadImageBuffer(req.file.buffer);
+      image = uploaded.secure_url;
+      imagePublicId = uploaded.public_id;
+    } catch (error) {
+      console.error("Cloudinary upload failed:", error.message);
+
+      // Serverless (Vercel) filesystem is ephemeral, so the local-disk
+      // fallback cannot persist there — fail cleanly instead.
+      if (ENV.VERCEL) {
+        return res.status(502).json({
+          error: "Could not upload the image right now. Please try again.",
+        });
+      }
+
+      console.error("Storing image locally as fallback");
+      try {
+        const saved = await saveImageLocally(req.file.buffer, req.file.mimetype);
+        image = `${req.protocol}://${req.get("host")}/uploads/${saved.fileName}`;
+        imagePublicId = saved.publicId;
+      } catch (localError) {
+        console.error("Local image save failed:", localError.message);
+
+        return res.status(502).json({
+          error: "Could not upload the image right now. Please try again.",
+        });
+      }
+    }
   }
 
   const post = await Post.create({
@@ -157,6 +187,7 @@ export const likePost = asyncHandler(async (req, res) => {
   const updatedPost = await Post.findByIdAndUpdate(post._id, updatePipeline, {
     new: true,
     select: "likesCount",
+    updatePipeline: true,
   });
 
   if (isLiked) {

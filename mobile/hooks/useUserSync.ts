@@ -12,9 +12,15 @@ export const useUserSync = () => {
 
   const syncUserMutation = useMutation({
     mutationFn: () => userApi.syncUser(api),
+    retry: 3,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
     onSuccess: (user) => {
       queryClient.setQueryData(["currentUser"], user);
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      // The feed endpoints need the database user, so refresh anything that
+      // may have been requested before the sync completed.
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      queryClient.invalidateQueries({ queryKey: ["userPosts"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
     onError: (error) => {
       console.log("User sync failed", error);

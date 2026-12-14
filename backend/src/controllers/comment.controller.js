@@ -59,14 +59,18 @@ export const createComment = asyncHandler(async (req, res) => {
     content,
   });
 
-  await Post.updateOne({ _id: post._id }, [
-    {
-      $set: {
-        comments: { $setUnion: [{ $ifNull: ["$comments", []] }, [comment._id]] },
+  await Post.updateOne(
+    { _id: post._id },
+    [
+      {
+        $set: {
+          comments: { $setUnion: [{ $ifNull: ["$comments", []] }, [comment._id]] },
+        },
       },
-    },
-    { $set: { commentsCount: { $size: "$comments" } } },
-  ]);
+      { $set: { commentsCount: { $size: "$comments" } } },
+    ],
+    { updatePipeline: true }
+  );
 
   await createNotification({
     from: req.currentUser._id,
@@ -113,6 +117,7 @@ export const likeComment = asyncHandler(async (req, res) => {
   const updatedComment = await Comment.findByIdAndUpdate(comment._id, updatePipeline, {
     new: true,
     select: "likesCount",
+    updatePipeline: true,
   });
 
   if (isLiked) {
@@ -164,10 +169,14 @@ export const deleteComment = asyncHandler(async (req, res) => {
   await Promise.all([
     Comment.deleteOne({ _id: comment._id }),
     Notification.deleteMany({ comment: comment._id }),
-    Post.updateOne({ _id: comment.post }, [
-      { $set: { comments: { $setDifference: [{ $ifNull: ["$comments", []] }, [comment._id]] } } },
-      { $set: { commentsCount: { $size: "$comments" } } },
-    ]),
+    Post.updateOne(
+      { _id: comment.post },
+      [
+        { $set: { comments: { $setDifference: [{ $ifNull: ["$comments", []] }, [comment._id]] } } },
+        { $set: { commentsCount: { $size: "$comments" } } },
+      ],
+      { updatePipeline: true }
+    ),
   ]);
 
   return res.status(200).json({ message: "Comment deleted", commentId: comment._id });

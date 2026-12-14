@@ -38,16 +38,40 @@ export const syncUser = asyncHandler(async (req, res) => {
 
   if (!user) {
     const usernameSeed = clerkUser.username || `${firstName}${lastName}` || email.split("@")[0];
-    const username = await buildUniqueUsername(sanitizeUsername(usernameSeed));
+    let username = await buildUniqueUsername(sanitizeUsername(usernameSeed));
 
-    user = await User.create({
-      clerkId: userId,
-      email,
-      firstName,
-      lastName,
-      username,
-      profilePicture: clerkUser.imageUrl || "",
-    });
+    // Two sync calls can race right after sign-in (e.g. the sync mutation and
+    // /users/me recovering from a 404), so retry instead of failing on the
+    // unique clerkId/username indexes.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        user = await User.create({
+          clerkId: userId,
+          email,
+          firstName,
+          lastName,
+          username,
+          profilePicture: clerkUser.imageUrl || "",
+        });
+        break;
+      } catch (error) {
+        if (error?.code !== 11000) {
+          throw error;
+        }
+
+        user = await User.findOne({ clerkId: userId });
+
+        if (user) {
+          break;
+        }
+
+        username = await buildUniqueUsername(sanitizeUsername(usernameSeed));
+      }
+    }
+
+    if (!user) {
+      return res.status(409).json({ error: "Could not sync your account. Please try again." });
+    }
   } else {
     user.email = email;
     user.firstName = firstName;
@@ -159,8 +183,8 @@ export const toggleFollow = asyncHandler(async (req, res) => {
       ];
 
   await Promise.all([
-    User.updateOne({ _id: req.currentUser._id }, mePipeline),
-    User.updateOne({ _id: targetUser._id }, targetPipeline),
+    User.updateOne({ _id: req.currentUser._id }, mePipeline, { updatePipeline: true }),
+    User.updateOne({ _id: targetUser._id }, targetPipeline, { updatePipeline: true }),
   ]);
 
   if (isFollowing) {

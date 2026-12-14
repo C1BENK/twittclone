@@ -1,9 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useApiClient, postApi, userApi } from "../utils/api";
+import { useCurrentUser } from "./useCurrentUser";
+
+// The backend already excludes the signed-in user, but filter again on the
+// client so a stale cache (e.g. results fetched under another account)
+// can never render your own account with a Follow button.
+const withoutCurrentUser = <T extends { _id: string }>(users: T[], currentUserId?: string) =>
+  currentUserId ? users.filter((user) => user._id !== currentUserId) : users;
 
 export const useSearchUsers = (query: string) => {
   const api = useApiClient();
+  const { currentUser } = useCurrentUser();
   const trimmed = query.trim();
 
   const { data, isLoading, error } = useQuery({
@@ -13,7 +21,7 @@ export const useSearchUsers = (query: string) => {
     staleTime: 15 * 1000,
   });
 
-  return { users: data ?? [], isLoading, error };
+  return { users: withoutCurrentUser(data ?? [], currentUser?._id), isLoading, error };
 };
 
 export const useSearchPosts = (query: string) => {
@@ -32,6 +40,7 @@ export const useSearchPosts = (query: string) => {
 
 export const useSuggestedUsers = () => {
   const api = useApiClient();
+  const { currentUser } = useCurrentUser();
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["suggestedUsers"],
@@ -39,5 +48,5 @@ export const useSuggestedUsers = () => {
     staleTime: 60 * 1000,
   });
 
-  return { users: data ?? [], isLoading, error };
+  return { users: withoutCurrentUser(data ?? [], currentUser?._id), isLoading, error };
 };

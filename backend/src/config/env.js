@@ -11,8 +11,11 @@ export const ENV = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+  CLOUDINARY_UPLOAD_PRESET: process.env.CLOUDINARY_UPLOAD_PRESET || "ml_default",
   CORS_ORIGIN: process.env.CORS_ORIGIN || "",
   TRUST_PROXY: process.env.TRUST_PROXY === "true",
+  // Set automatically by the Vercel runtime ("1" inside serverless functions).
+  VERCEL: process.env.VERCEL === "1",
 };
 
 const REQUIRED_KEYS = ["MONGO_URI", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY"];

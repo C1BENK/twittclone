@@ -9,15 +9,25 @@ import { Alert } from "react-native";
 import { useApiClient, notificationApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
 import type { Notification, NotificationsResponse } from "../utils/types";
+import { useCurrentUser } from "./useCurrentUser";
 
 export const useNotifications = () => {
   const api = useApiClient();
   const queryClient = useQueryClient();
+  const {
+    currentUser,
+    error: currentUserError,
+    refetch: refetchCurrentUser,
+  } = useCurrentUser();
+
+  // Notification routes require the synced database user as well.
+  const hasUser = Boolean(currentUser);
 
   const query = useInfiniteQuery({
     queryKey: ["notifications"],
     queryFn: ({ pageParam }) => notificationApi.getNotifications(api, pageParam),
     initialPageParam: 1,
+    enabled: hasUser,
     getNextPageParam: (lastPage) =>
       lastPage.pagination.hasMore ? lastPage.pagination.page + 1 : undefined,
   });
@@ -107,12 +117,15 @@ export const useNotifications = () => {
   return {
     notifications: notifications as Notification[],
     unreadCount,
-    isLoading: query.isLoading,
+    isLoading: query.isLoading || (!hasUser && !currentUserError),
     isRefetching: query.isRefetching,
     isFetchingNextPage: query.isFetchingNextPage,
     hasNextPage: Boolean(query.hasNextPage),
-    error: query.error,
-    refetch: query.refetch,
+    error: query.error ?? currentUserError,
+    refetch: async () => {
+      await refetchCurrentUser();
+      return query.refetch();
+    },
     fetchNextPage: query.fetchNextPage,
     deleteNotification: deleteMutation.mutate,
     isDeletingNotification: deleteMutation.isPending,

@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 
 import { useApiClient, postApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
+
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+type SelectedImage = {
+  uri: string;
+  name: string;
+  mimeType: string;
+};
 
 const getMimeType = (fileName: string) => {
   const extension = fileName.split(".").pop()?.toLowerCase();
@@ -15,34 +23,61 @@ const getMimeType = (fileName: string) => {
   return "image/jpeg";
 };
 
+const buildFileName = (asset: ImagePicker.ImagePickerAsset) => {
+  const candidate = asset.fileName || asset.uri.split("/").pop() || "image";
+  const extension = candidate.split(".").pop()?.toLowerCase() ?? "";
+
+  if (extension && /^[a-z0-9]{2,5}$/.test(extension)) {
+    return candidate;
+  }
+
+  const mimeType = asset.mimeType || getMimeType(candidate);
+  const fallbackExtension = mimeType.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+
+  return `${candidate}.${fallbackExtension}`;
+};
+
+const toFormData = async (content: string, image: SelectedImage | null) => {
+  const formData = new FormData();
+
+  if (content) formData.append("content", content);
+
+  if (image) {
+    if (Platform.OS === "web") {
+      // On web the picker returns a data/blob URL, so convert it to a real
+      // Blob before appending. Appending `{ uri }` would send "[object Object]".
+      const response = await fetch(image.uri);
+      const blob = await response.blob();
+      formData.append("image", blob, image.name);
+    } else {
+      formData.append("image", {
+        uri: image.uri,
+        name: image.name,
+        type: image.mimeType,
+      } as unknown as Blob);
+    }
+  }
+
+  return formData;
+};
+
 export const useCreatePost = () => {
   const [content, setContent] = useState("");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<SelectedImage | null>(null);
   const api = useApiClient();
   const queryClient = useQueryClient();
 
   const createPostMutation = useMutation({
-    mutationFn: async (postData: { content: string; imageUri?: string }) => {
-      const formData = new FormData();
-
-      if (postData.content) formData.append("content", postData.content);
-
-      if (postData.imageUri) {
-        const fileName = postData.imageUri.split("/").pop() || "image.jpg";
-        const extension = fileName.split(".").pop() || "jpg";
-
-        formData.append("image", {
-          uri: postData.imageUri,
-          name: `image.${extension}`,
-          type: getMimeType(fileName),
-        } as unknown as Blob);
-      }
+    mutationFn: async (postData: { content: string; image: SelectedImage | null }) => {
+      const formData = await toFormData(postData.content, postData.image);
 
       return postApi.createPost(api, formData);
     },
     onSuccess: () => {
       setContent("");
       setSelectedImage(null);
+      setSelectedFile(null);
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       queryClient.invalidateQueries({ queryKey: ["userPosts"] });
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
@@ -51,6 +86,11 @@ export const useCreatePost = () => {
       Alert.alert("Could not post", getApiErrorMessage(error, "Failed to create post."));
     },
   });
+
+  const clearImage = () => {
+    setSelectedImage(null);
+    setSelectedFile(null);
+  };
 
   const handleImagePicker = async (useCamera = false) => {
     const permission = useCamera
@@ -74,20 +114,32 @@ export const useCreatePost = () => {
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
 
-    if (!result.canceled && result.assets[0]) {
-      setSelectedImage(result.assets[0].uri);
+    const asset = result.canceled ? null : result.assets[0];
+
+    if (!asset) return;
+
+    if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
+      Alert.alert("Image too large", "Please choose an image smaller than 4MB.");
+      return;
     }
+
+    setSelectedImage(asset.uri);
+    setSelectedFile({
+      uri: asset.uri,
+      name: buildFileName(asset),
+      mimeType: asset.mimeType || getMimeType(buildFileName(asset)),
+    });
   };
 
   const createPost = () => {
-    if (!content.trim() && !selectedImage) {
+    if (!content.trim() && !selectedFile) {
       Alert.alert("Empty post", "Write something or add an image before posting.");
       return;
     }
 
     createPostMutation.mutate({
       content: content.trim(),
-      ...(selectedImage ? { imageUri: selectedImage } : {}),
+      image: selectedFile,
     });
   };
 
@@ -99,7 +151,7 @@ export const useCreatePost = () => {
     isSuccess: createPostMutation.isSuccess,
     pickImageFromGallery: () => handleImagePicker(false),
     takePhoto: () => handleImagePicker(true),
-    removeImage: () => setSelectedImage(null),
+    removeImage: clearImage,
     createPost,
   };
 };

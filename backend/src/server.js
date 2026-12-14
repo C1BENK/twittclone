@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { clerkMiddleware } from "@clerk/express";
 
+import { UPLOADS_DIR } from "./config/cloudinary.js";
 import { ENV, validateEnv } from "./config/env.js";
 import { connectDB, disconnectDB } from "./config/db.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
@@ -39,6 +40,9 @@ app.get("/", (_req, res) => res.json({ status: "ok", service: "x-clone-api" }));
 app.get("/api/health", (_req, res) =>
   res.json({ status: "ok", uptime: process.uptime(), environment: ENV.NODE_ENV })
 );
+
+// Locally stored post images (fallback when Cloudinary upload is unavailable).
+app.use("/uploads", express.static(UPLOADS_DIR));
 
 app.use("/api", apiLimiter);
 app.use("/api/users", userRoutes);
@@ -79,12 +83,17 @@ const shutdown = async (signal) => {
   }
 };
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("unhandledRejection", (reason) => {
-  console.error("Unhandled promise rejection:", reason);
-});
+// On Vercel the platform invokes the exported app per request (see
+// api/index.js); there is no long-lived server to listen on or shut down.
+// Locally (npm start) behavior is unchanged.
+if (!ENV.VERCEL) {
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("unhandledRejection", (reason) => {
+    console.error("Unhandled promise rejection:", reason);
+  });
 
-startServer();
+  startServer();
+}
 
 export { app };

@@ -134,9 +134,8 @@ export const postApi = {
   },
 
   createPost: async (api: ApiClient, formData: FormData): Promise<Post> => {
-    const response = await api.post<{ post: Post }>("/posts", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    // Let axios/react-native set "multipart/form-data; boundary=..." itself.
+    const response = await api.post<{ post: Post }>("/posts", formData);
     return response.data.post;
   },
 

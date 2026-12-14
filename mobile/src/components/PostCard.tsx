@@ -54,33 +54,40 @@ const PostCard = ({
       </View>
 
       <View style={styles.body}>
-        <Pressable onPress={onPress} accessibilityRole="button">
-          <View style={styles.header}>
-            <Pressable onPress={onAvatarPress} style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
-                {getDisplayName(post.user)}
-              </Text>
-              {post.user.verified ? <VerifiedBadge /> : null}
-              <Text style={styles.meta} numberOfLines={1}>
-                @{post.user.username} · {formatRelativeTime(post.createdAt)}
-              </Text>
+        {/* Header controls are siblings of the content pressable, never
+            children of it: Pressable-in-Pressable is an invalid nested
+            <button> on react-native-web. */}
+        <View style={styles.header}>
+          <Pressable onPress={onAvatarPress} style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={1}>
+              {getDisplayName(post.user)}
+            </Text>
+            {post.user.verified ? <VerifiedBadge /> : null}
+            <Text style={styles.meta} numberOfLines={1}>
+              @{post.user.username} · {formatRelativeTime(post.createdAt)}
+            </Text>
+          </Pressable>
+
+          {onDelete ? (
+            <Pressable
+              onPress={openMenu}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Post options"
+              style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
+            >
+              <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
             </Pressable>
+          ) : (
+            <View style={styles.moreSpacer} />
+          )}
+        </View>
 
-            {onDelete ? (
-              <Pressable
-                onPress={openMenu}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Post options"
-                style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
-              >
-                <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
-              </Pressable>
-            ) : (
-              <View style={styles.moreSpacer} />
-            )}
-          </View>
-
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel="Open post"
+        >
           {post.content ? <Text style={styles.content}>{post.content}</Text> : null}
 
           {post.image ? (
