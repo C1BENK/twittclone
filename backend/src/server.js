@@ -34,12 +34,25 @@ app.use(
 );
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-app.use(clerkMiddleware());
+// Only attach Clerk auth when keys are configured. On Vercel with missing
+// env vars this keeps public routes (/, /api/health) alive for diagnosis;
+// protected routes then fail through the normal auth error handling.
+if (ENV.CLERK_SECRET_KEY || ENV.CLERK_PUBLISHABLE_KEY) {
+  app.use(clerkMiddleware());
+}
 
 app.get("/", (_req, res) => res.json({ status: "ok", service: "x-clone-api" }));
-app.get("/api/health", (_req, res) =>
-  res.json({ status: "ok", uptime: process.uptime(), environment: ENV.NODE_ENV })
-);
+app.get("/api/health", (_req, res) => {
+  const missingEnv = validateEnv();
+
+  return res.json({
+    status: missingEnv.length > 0 ? "degraded" : "ok",
+    uptime: process.uptime(),
+    environment: ENV.NODE_ENV,
+    vercel: ENV.VERCEL,
+    ...(missingEnv.length > 0 ? { missingEnv } : {}),
+  });
+});
 
 // Locally stored post images (fallback when Cloudinary upload is unavailable).
 app.use("/uploads", express.static(UPLOADS_DIR));

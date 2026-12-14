@@ -23,7 +23,12 @@ const REQUIRED_KEYS = ["MONGO_URI", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY"]
 export const validateEnv = () => {
   const missing = REQUIRED_KEYS.filter((key) => !ENV[key]);
 
-  if (missing.length > 0) {
+  // On Vercel, throwing at import time becomes an opaque
+  // FUNCTION_INVOCATION_FAILED 500. Return the list instead so /api/health
+  // can report exactly which variables are missing. Locally, fail fast.
+  if (missing.length > 0 && !ENV.VERCEL) {
     throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
   }
+
+  return missing;
 };
