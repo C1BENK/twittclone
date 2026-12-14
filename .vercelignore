@@ -1,0 +1,14 @@
+# Vercel project Root Directory is set to "backend" in Project Settings,
+# so deploys run from the repo root but only build backend/.
+# Keep the upload lean and never upload local secrets/caches.
+**/node_modules
+.git
+.vercel
+mobile/.expo
+mobile/dist
+mobile/dist-check
+mobile/web-build
+backend/uploads
+backend/.env
+backend/.env.local
+.env.local
