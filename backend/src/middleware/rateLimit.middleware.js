@@ -56,3 +56,9 @@ export const searchLimiter = createLimiter({
   limit: 90,
   message: "Too many searches. Please wait a moment.",
 });
+
+// Very strict limiter for the hidden admin login endpoint.
+export const adminLimiter = createLimiter({
+  limit: 5,
+  message: "Too many attempts. Please wait a moment.",
+});

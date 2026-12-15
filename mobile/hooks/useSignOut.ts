@@ -2,6 +2,8 @@ import { useClerk } from "@clerk/expo";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 
+import { clearAdminToken } from "../utils/adminToken";
+
 export const useSignOut = () => {
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
@@ -16,7 +18,8 @@ export const useSignOut = () => {
           // Drop cached queries so the next account never sees the previous
           // account's search/suggested results (which include this user).
           queryClient.clear();
-          signOut();
+          clearAdminToken().catch(() => {});
+          signOut().catch(() => {});
         },
       },
     ]);

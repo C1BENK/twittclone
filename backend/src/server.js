@@ -8,6 +8,7 @@ import { ENV, validateEnv } from "./config/env.js";
 import { connectDB, disconnectDB } from "./config/db.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
 import { apiLimiter } from "./middleware/rateLimit.middleware.js";
+import adminRoutes from "./routes/admin.route.js";
 import commentRoutes from "./routes/comment.route.js";
 import notificationRoutes from "./routes/notification.route.js";
 import postRoutes from "./routes/post.route.js";
@@ -56,6 +57,9 @@ app.get("/api/health", (_req, res) => {
 
 // Locally stored post images (fallback when Cloudinary upload is unavailable).
 app.use("/uploads", express.static(UPLOADS_DIR));
+
+// Hidden admin login (own strict rate limiter, mounted outside the global one).
+app.use("/api/admin", adminRoutes);
 
 app.use("/api", apiLimiter);
 app.use("/api/users", userRoutes);

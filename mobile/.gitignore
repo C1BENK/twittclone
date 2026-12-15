@@ -42,3 +42,6 @@ example
 # generated native folders
 /ios
 /android
+
+# hidden admin sign-in page (kept out of git on purpose)
+/src/app/admin/

@@ -16,6 +16,11 @@ export const ENV = {
   TRUST_PROXY: process.env.TRUST_PROXY === "true",
   // Set automatically by the Vercel runtime ("1" inside serverless functions).
   VERCEL: process.env.VERCEL === "1",
+  // Hidden admin account (see routes/admin.route.js). Password exists only
+  // as a scrypt hash in backend/.env — never in code or git.
+  ADMIN_USERNAME: process.env.ADMIN_USERNAME || "",
+  ADMIN_PASSWORD_HASH: process.env.ADMIN_PASSWORD_HASH || "",
+  ADMIN_JWT_SECRET: process.env.ADMIN_JWT_SECRET || "",
 };
 
 const REQUIRED_KEYS = ["MONGO_URI", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY"];

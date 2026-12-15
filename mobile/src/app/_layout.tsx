@@ -1,7 +1,8 @@
+import { useCallback, useState } from "react";
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -9,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import LoadingScreen from "../components/LoadingScreen";
 import { colors } from "../constants/theme";
 import { useUserSync } from "../../hooks/useUserSync";
+import { getAdminToken } from "../../utils/adminToken";
 import { queryClient } from "../lib/queryClient";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
@@ -19,12 +21,31 @@ if (!publishableKey) {
 
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAuth();
+  const [hasAdminToken, setHasAdminToken] = useState<boolean | null>(null);
 
   useUserSync();
 
-  if (!isLoaded) {
+  // Re-check on every focus so signing in through the hidden admin page
+  // (which stores a separate token) unlocks the protected screens.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      getAdminToken().then((token) => {
+        if (active) setHasAdminToken(Boolean(token));
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
+
+  if (!isLoaded || hasAdminToken === null) {
     return <LoadingScreen />;
   }
+
+  const isAuthed = Boolean(isSignedIn || hasAdminToken);
 
   return (
     <Stack
@@ -34,7 +55,7 @@ function RootNavigator() {
         animation: "slide_from_right",
       }}
     >
-      <Stack.Protected guard={Boolean(isSignedIn)}>
+      <Stack.Protected guard={isAuthed}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="compose"
@@ -48,7 +69,7 @@ function RootNavigator() {
         <Stack.Screen name="profile/[username]" />
       </Stack.Protected>
 
-      <Stack.Protected guard={!isSignedIn}>
+      <Stack.Protected guard={!isAuthed}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
 

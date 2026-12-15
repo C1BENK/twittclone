@@ -18,6 +18,18 @@ const getPrimaryEmail = (clerkUser) => {
 };
 
 export const syncUser = asyncHandler(async (req, res) => {
+  // Hidden admin sessions are not Clerk users; their document already
+  // exists in MongoDB, so just hand it back.
+  if (req.isAdmin) {
+    const user = await User.findOne({ clerkId: req.authUserId });
+
+    if (!user) {
+      return res.status(404).json({ error: "Admin account is not seeded yet" });
+    }
+
+    return res.status(200).json({ user: serializeUser(user, { isPrivate: true }) });
+  }
+
   const { userId } = getAuth(req);
 
   if (!userId) {

@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import { useAuth } from "@clerk/expo";
 import { useMemo } from "react";
 
+import { getAdminToken } from "./adminToken";
 import type {
   Comment,
   CommentsResponse,
@@ -34,7 +35,8 @@ export const useApiClient = (): AxiosInstance => {
     });
 
     client.interceptors.request.use(async (config) => {
-      const token = await getToken();
+      // Hidden admin sessions take precedence over Clerk when present.
+      const token = (await getAdminToken()) || (await getToken());
 
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
