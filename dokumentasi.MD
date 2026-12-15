@@ -375,6 +375,12 @@ menjalankannya di lokal:
   EAS Build. Yang bisa ke Vercel hanyalah backend dan export web
   (`npx expo export --platform web`) dengan `EXPO_PUBLIC_API_URL` menunjuk
   ke backend yang sudah deploy.
+- Setelah export web, jalankan `node scripts/patch-web-fonts.mjs <folder-export>`
+  dari folder `mobile/` sebelum deploy. Script ini memindahkan file font
+  ikon (Ionicons, dll) dari path `assets/node_modules/...` ke `assets/fonts/`
+  dan mengganti URL-nya di bundle — tanpa ini Vercel CLI tidak mengupload
+  font (path-nya mengandung `node_modules`) dan semua ikon tampil sebagai
+  kotak kosong di production.
 
 ---
 
