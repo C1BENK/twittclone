@@ -2,6 +2,12 @@ import asyncHandler from "express-async-handler";
 import { clerkClient, getAuth } from "@clerk/express";
 import mongoose from "mongoose";
 
+import {
+  destroyImage,
+  saveImageLocally,
+  uploadImageBuffer,
+} from "../config/cloudinary.js";
+import { ENV } from "../config/env.js";
 import Post from "../models/post.model.js";
 import User from "../models/user.model.js";
 import { createNotification, removeNotification } from "../utils/notification.js";
@@ -160,6 +166,75 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
   return res.status(200).json({ user: serializeUser(user, { isPrivate: true }) });
 });
+
+// Recovers the Cloudinary/local identifier from a stored image URL so the
+// previous file can be deleted when a profile/banner image is replaced.
+const extractImagePublicId = (url) => {
+  if (!url || typeof url !== "string") return "";
+
+  if (url.startsWith("local:")) return url;
+  if (url.includes("/uploads/")) return `local:${url.split("/uploads/").pop()}`;
+
+  const match = url.match(/\/image\/upload\/(?:v\d+\/)?(.+)$/);
+  return match ? match[1].replace(/\.[a-z0-9]+$/i, "") : "";
+};
+
+const handleProfileImageUpload = async (req, res, field) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "Image file is required" });
+  }
+
+  let imageUrl = "";
+  let publicId = "";
+
+  try {
+    const uploaded = await uploadImageBuffer(req.file.buffer, "x-clone/profile");
+    imageUrl = uploaded.secure_url;
+    publicId = uploaded.public_id;
+  } catch (error) {
+    console.error("Cloudinary profile upload failed:", error.message);
+
+    if (ENV.VERCEL) {
+      return res.status(502).json({
+        error: "Could not upload the image right now. Please try again.",
+      });
+    }
+
+    try {
+      const saved = await saveImageLocally(req.file.buffer, req.file.mimetype);
+      imageUrl = `${req.protocol}://${req.get("host")}/uploads/${saved.fileName}`;
+      publicId = saved.publicId;
+    } catch (localError) {
+      console.error("Local image save failed:", localError.message);
+
+      return res.status(502).json({
+        error: "Could not upload the image right now. Please try again.",
+      });
+    }
+  }
+
+  const previousPublicId = extractImagePublicId(req.currentUser[field]);
+
+  const user = await User.findByIdAndUpdate(
+    req.currentUser._id,
+    { [field]: imageUrl },
+    { new: true, runValidators: true }
+  );
+
+  if (previousPublicId && previousPublicId !== publicId) {
+    await destroyImage(previousPublicId);
+  }
+
+  return res.status(200).json({ user: serializeUser(user, { isPrivate: true }) });
+};
+
+export const uploadAvatar = asyncHandler(async (req, res) =>
+  handleProfileImageUpload(req, res, "profilePicture")
+);
+
+export const uploadBanner = asyncHandler(async (req, res) =>
+  handleProfileImageUpload(req, res, "bannerImage")
+);
 
 export const toggleFollow = asyncHandler(async (req, res) => {
   const { id } = req.params;

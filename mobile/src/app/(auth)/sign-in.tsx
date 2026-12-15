@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import * as Linking from "expo-linking";
 import { LinearGradient } from "expo-linear-gradient";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +11,10 @@ import { useSocialAuth } from "../../../hooks/useSocialAuth";
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { handleSocialAuth, isLoading, loadingStrategy } = useSocialAuth();
+
+  const openPoweredBy = () => {
+    Linking.openURL("https://c1benk.is-a.dev").catch(() => {});
+  };
 
   return (
     <View style={styles.container}>
@@ -102,6 +107,17 @@ export default function AuthScreen() {
             <Text style={styles.footerMuted}>New to X? </Text>
             Sign up with Google or Apple to get started.
           </Text>
+          <Pressable
+            onPress={openPoweredBy}
+            hitSlop={8}
+            accessibilityRole="link"
+            accessibilityLabel="Powered by cibenk"
+            style={({ pressed }) => [styles.poweredBy, pressed && styles.pressed]}
+          >
+            <Text style={styles.poweredByText}>
+              Powered by <Text style={styles.poweredByLink}>cibenk</Text>
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -206,5 +222,17 @@ const styles = StyleSheet.create({
   },
   footerMuted: {
     color: colors.textSecondary,
+  },
+  poweredBy: {
+    alignSelf: "center",
+    marginTop: 12,
+  },
+  poweredByText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+  },
+  poweredByLink: {
+    color: colors.blue,
+    textDecorationLine: "underline",
   },
 });

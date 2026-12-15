@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as ImagePicker from "expo-image-picker";
+import { Platform } from "react-native";
 import { showAlert } from "../utils/alert";
 
 import { useApiClient, userApi } from "../utils/api";
@@ -21,6 +23,49 @@ const emptyForm: ProfileForm = {
   bio: "",
   location: "",
   isPrivate: false,
+};
+
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+type UploadField = "profilePicture" | "bannerImage";
+
+const getMimeType = (fileName: string) => {
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  if (extension === "png") return "image/png";
+  if (extension === "gif") return "image/gif";
+  if (extension === "webp") return "image/webp";
+  return "image/jpeg";
+};
+
+const buildFileName = (asset: ImagePicker.ImagePickerAsset) => {
+  const candidate = asset.fileName || asset.uri.split("/").pop() || "image";
+  const extension = candidate.split(".").pop()?.toLowerCase() ?? "";
+
+  if (extension && /^[a-z0-9]{2,5}$/.test(extension)) return candidate;
+
+  const mimeType = asset.mimeType || getMimeType(candidate);
+  const fallbackExtension = mimeType.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+  return `${candidate}.${fallbackExtension}`;
+};
+
+const buildImageFormData = async (asset: ImagePicker.ImagePickerAsset) => {
+  const formData = new FormData();
+  const fileName = buildFileName(asset);
+  const mimeType = asset.mimeType || getMimeType(fileName);
+
+  if (Platform.OS === "web") {
+    const response = await fetch(asset.uri);
+    const blob = await response.blob();
+    formData.append("image", blob, fileName);
+  } else {
+    formData.append("image", {
+      uri: asset.uri,
+      name: fileName,
+      type: mimeType,
+    } as unknown as Blob);
+  }
+
+  return formData;
 };
 
 export const useProfile = () => {
@@ -54,6 +99,49 @@ export const useProfile = () => {
     },
   });
 
+  const [uploadingField, setUploadingField] = useState<UploadField | null>(null);
+
+  const pickAndUploadImage = async (field: UploadField, aspect: [number, number]) => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (permission.status !== "granted") {
+      showAlert("Permission needed", "Please allow access to your photo library.");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      allowsEditing: true,
+      aspect,
+      quality: 0.8,
+      mediaTypes: ["images"],
+    });
+    const asset = result.canceled ? null : result.assets[0];
+
+    if (!asset) return;
+
+    if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
+      showAlert("Image too large", "Please choose an image smaller than 4MB.");
+      return;
+    }
+
+    setUploadingField(field);
+
+    try {
+      const formData = await buildImageFormData(asset);
+      const user =
+        field === "profilePicture"
+          ? await userApi.uploadAvatar(api, formData)
+          : await userApi.uploadBanner(api, formData);
+
+      queryClient.setQueryData<User>(["currentUser"], user);
+      queryClient.invalidateQueries({ queryKey: ["userProfile", user.username] });
+    } catch (error) {
+      showAlert("Could not upload image", getApiErrorMessage(error, "Failed to upload image."));
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
   const updateFormField = (field: keyof ProfileForm, value: string | boolean) => {
     setFormData((current) => ({ ...current, [field]: value }));
   };
@@ -62,6 +150,9 @@ export const useProfile = () => {
     currentUser,
     formData,
     updateFormField,
+    uploadAvatarPhoto: () => pickAndUploadImage("profilePicture", [1, 1]),
+    uploadBannerPhoto: () => pickAndUploadImage("bannerImage", [16, 9]),
+    uploadingField,
     saveProfile: () => updateProfileMutation.mutate(formData),
     isUpdating: updateProfileMutation.isPending,
     isSuccess: updateProfileMutation.isSuccess,

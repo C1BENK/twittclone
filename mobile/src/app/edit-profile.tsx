@@ -15,6 +15,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Image } from "expo-image";
+
 import Avatar from "../components/Avatar";
 import { colors, radii } from "../constants/theme";
 import { useProfile } from "../../hooks/useProfile";
@@ -56,6 +58,9 @@ export default function EditProfileScreen() {
     currentUser,
     formData,
     updateFormField,
+    uploadAvatarPhoto,
+    uploadBannerPhoto,
+    uploadingField,
     saveProfile,
     isUpdating,
     isSuccess,
@@ -110,9 +115,47 @@ export default function EditProfileScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
+        <Pressable
+          onPress={uploadBannerPhoto}
+          accessibilityRole="button"
+          accessibilityLabel="Change banner"
+          style={({ pressed }) => [styles.bannerPress, pressed && styles.pressed]}
+        >
+          {currentUser?.bannerImage ? (
+            <Image
+              source={{ uri: currentUser.bannerImage }}
+              style={styles.bannerImage}
+              contentFit="cover"
+            />
+          ) : (
+            <View style={styles.bannerPlaceholder}>
+              <Ionicons name="image-outline" size={28} color={colors.textSecondary} />
+            </View>
+          )}
+          <View style={styles.bannerOverlay}>
+            {uploadingField === "bannerImage" ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Text style={styles.bannerOverlayText}>Change banner</Text>
+            )}
+          </View>
+        </Pressable>
+
         <View style={styles.avatarRow}>
-          <Avatar user={currentUser} size={72} />
-          <Text style={styles.avatarHint}>Profile picture is managed by your sign-in provider.</Text>
+          <Pressable
+            onPress={uploadAvatarPhoto}
+            accessibilityRole="button"
+            accessibilityLabel="Change profile picture"
+            style={styles.avatarPress}
+          >
+            <Avatar user={currentUser} size={72} />
+            {uploadingField === "profilePicture" ? (
+              <View style={styles.uploadOverlay}>
+                <ActivityIndicator color={colors.white} />
+              </View>
+            ) : null}
+          </Pressable>
+          <Text style={styles.avatarHint}>Tap your picture to upload a new one.</Text>
         </View>
 
         <Field
@@ -239,6 +282,48 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     gap: 16,
+  },
+  bannerPress: {
+    height: 130,
+    borderRadius: radii.md,
+    overflow: "hidden",
+    marginBottom: 4,
+  },
+  bannerImage: {
+    width: "100%",
+    height: "100%",
+  },
+  bannerPlaceholder: {
+    flex: 1,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bannerOverlay: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    minWidth: 34,
+    alignItems: "center",
+  },
+  bannerOverlayText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  avatarPress: {
+    position: "relative",
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
   },
   avatarRow: {
     flexDirection: "row",

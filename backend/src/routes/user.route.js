@@ -10,6 +10,8 @@ import {
   syncUser,
   toggleFollow,
   updateProfile,
+  uploadAvatar,
+  uploadBanner,
 } from "../controllers/user.controller.js";
 import { requireAuth, requireUser } from "../middleware/auth.middleware.js";
 import {
@@ -18,6 +20,7 @@ import {
   searchLimiter,
   writeLimiter,
 } from "../middleware/rateLimit.middleware.js";
+import upload from "../middleware/upload.middleware.js";
 
 const router = express.Router();
 
@@ -25,6 +28,8 @@ router.post("/sync", requireAuth, syncUser);
 
 router.get("/me", requireUser, getCurrentUser);
 router.patch("/me", requireUser, writeLimiter, updateProfile);
+router.post("/me/avatar", requireUser, writeLimiter, upload.single("image"), uploadAvatar);
+router.post("/me/banner", requireUser, writeLimiter, upload.single("image"), uploadBanner);
 
 router.get("/search", requireUser, searchLimiter, searchUsers);
 router.get("/suggested", requireUser, readLimiter, getSuggestedUsers);

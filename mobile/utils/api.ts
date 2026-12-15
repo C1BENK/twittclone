@@ -84,6 +84,16 @@ export const userApi = {
     return response.data.user;
   },
 
+  uploadAvatar: async (api: ApiClient, formData: FormData) => {
+    const response = await api.post<{ user: User }>("/users/me/avatar", formData);
+    return response.data.user;
+  },
+
+  uploadBanner: async (api: ApiClient, formData: FormData) => {
+    const response = await api.post<{ user: User }>("/users/me/banner", formData);
+    return response.data.user;
+  },
+
   searchUsers: async (api: ApiClient, query: string): Promise<User[]> => {
     const response = await api.get<{ users: User[] }>("/users/search", {
       params: { q: query },
