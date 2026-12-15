@@ -1,8 +1,8 @@
-import { useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useFocusEffect } from "expo-router";
+import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -10,7 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import LoadingScreen from "../components/LoadingScreen";
 import { colors } from "../constants/theme";
 import { useUserSync } from "../../hooks/useUserSync";
-import { getAdminToken } from "../../utils/adminToken";
+import { getAdminToken, subscribeAdminToken } from "../../utils/adminToken";
 import { queryClient } from "../lib/queryClient";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
@@ -25,21 +25,24 @@ function RootNavigator() {
 
   useUserSync();
 
-  // Re-check on every focus so signing in through the hidden admin page
-  // (which stores a separate token) unlocks the protected screens.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
+  // Track the hidden admin token: initial read plus live updates when the
+  // admin page stores/clears it, so the protected screens unlock instantly.
+  useEffect(() => {
+    let active = true;
 
-      getAdminToken().then((token) => {
-        if (active) setHasAdminToken(Boolean(token));
-      });
+    getAdminToken().then((token) => {
+      if (active) setHasAdminToken(Boolean(token));
+    });
 
-      return () => {
-        active = false;
-      };
-    }, [])
-  );
+    const unsubscribe = subscribeAdminToken((token) => {
+      setHasAdminToken(Boolean(token));
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   if (!isLoaded || hasAdminToken === null) {
     return <LoadingScreen />;
