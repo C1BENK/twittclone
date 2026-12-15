@@ -381,6 +381,13 @@ menjalankannya di lokal:
   dan mengganti URL-nya di bundle — tanpa ini Vercel CLI tidak mengupload
   font (path-nya mengandung `node_modules`) dan semua ikon tampil sebagai
   kotak kosong di production.
+- Jalankan juga `node scripts/patch-web-pwa.mjs <folder-export>` supaya
+  web-nya bisa di-install sebagai PWA: aset PWA ada di `mobile/public/`
+  (`manifest.webmanifest`, `sw.js`, `icons/`) dan ikut ter-copy saat export;
+  script ini hanya menyuntikkan link manifest + registrasi service worker
+  ke `index.html`. Service worker men-cache app shell dan aset statis
+  (bundle, font, ikon, gambar Cloudinary) untuk offline, tetapi **tidak**
+  pernah men-cache panggilan API.
 
 ---
 
