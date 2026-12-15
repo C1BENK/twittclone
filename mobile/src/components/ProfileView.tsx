@@ -40,6 +40,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
   const { handleSignOut } = useSignOut();
 
   const isOwnProfile = currentUser?._id === user?._id;
+  const isLockedProfile = Boolean(user?.isPrivate && !isOwnProfile && !user?.isFollowing);
   const displayName = getDisplayName(user);
 
   const openPost = (postId: string) => router.push(`/post/${postId}`);
@@ -149,6 +150,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
             ) : (
               <FollowButton
                 isFollowing={Boolean(user.isFollowing)}
+                requested={Boolean(user.hasRequested)}
                 onPress={() => followMutation.mutate(user._id)}
                 loading={followMutation.isPending}
               />
@@ -160,6 +162,11 @@ const ProfileView = ({ username }: ProfileViewProps) => {
           <View style={styles.nameRow}>
             <Text style={styles.name}>{displayName}</Text>
             {user.verified ? <VerifiedBadge size={18} /> : null}
+            {user.founder ? (
+              <View style={styles.founderPill}>
+                <Text style={styles.founderText}>Founder</Text>
+              </View>
+            ) : null}
           </View>
           <Text style={styles.username}>@{user.username}</Text>
         </View>
@@ -202,7 +209,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
     <View style={styles.container}>
       {topBar}
       <FlatList
-        data={postsState.posts}
+        data={isLockedProfile ? [] : postsState.posts}
         keyExtractor={(item) => item._id}
         ListHeaderComponent={header}
         renderItem={({ item }) => (
@@ -220,7 +227,13 @@ const ProfileView = ({ username }: ProfileViewProps) => {
           />
         )}
         ListEmptyComponent={
-          postsState.isLoading ? undefined : (
+          isLockedProfile ? (
+            <EmptyState
+              icon="lock-closed-outline"
+              title="Akun ini privat"
+              subtitle={`Hanya pengikut @${user.username} yang dapat melihat postingannya.`}
+            />
+          ) : postsState.isLoading ? undefined : (
             <EmptyState
               icon="document-text-outline"
               title={isOwnProfile ? "You haven't posted yet" : "No posts yet"}
@@ -292,6 +305,20 @@ const styles = StyleSheet.create({
   topBarSubtitle: {
     color: colors.textSecondary,
     fontSize: 12,
+  },
+  founderPill: {
+    backgroundColor: colors.blue,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginLeft: 2,
+    alignSelf: "center",
+  },
+  founderText: {
+    color: colors.white,
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.4,
   },
   centered: {
     flex: 1,

@@ -8,6 +8,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -141,6 +142,22 @@ export default function EditProfileScreen() {
           onChangeText={(value) => updateFormField("location", value)}
           placeholder="Add your location"
         />
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchTextWrap}>
+            <Text style={styles.switchTitle}>Akun privat</Text>
+            <Text style={styles.switchHint}>
+              Hanya pengikut yang bisa melihat postinganmu. Permintaan follow harus kamu terima dulu.
+            </Text>
+          </View>
+          <Switch
+            value={formData.isPrivate}
+            onValueChange={(value) => updateFormField("isPrivate", value)}
+            trackColor={{ false: colors.border, true: colors.blue }}
+            thumbColor={colors.white}
+            accessibilityLabel="Akun privat"
+          />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -186,6 +203,30 @@ const styles = StyleSheet.create({
   },
   saveButtonDisabled: {
     opacity: 0.6,
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    marginTop: 20,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  switchTextWrap: {
+    flex: 1,
+  },
+  switchTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  switchHint: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
   },
   saveText: {
     color: colors.white,

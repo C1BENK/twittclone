@@ -114,7 +114,7 @@ export const getUserProfile = asyncHandler(async (req, res) => {
   }
 
   const user = await User.findOne({ username }).select(
-    `${PUBLIC_USER_FIELDS} followers following`
+    `${PUBLIC_USER_FIELDS} followers following followRequests`
   );
 
   if (!user) {
@@ -124,15 +124,23 @@ export const getUserProfile = asyncHandler(async (req, res) => {
   const isFollowing = req.currentUser.following.some(
     (id) => id.toString() === user._id.toString()
   );
-  const postsCount = await Post.countDocuments({ user: user._id });
+  const isOwnProfile = req.currentUser._id.toString() === user._id.toString();
+  const hasRequested = (user.followRequests || []).some(
+    (id) => id.toString() === req.currentUser._id.toString()
+  );
+  // Private accounts only expose their posts to followers (and themselves).
+  const canViewPosts = isOwnProfile || !user.isPrivate || isFollowing;
+  const postsCount = canViewPosts ? await Post.countDocuments({ user: user._id }) : 0;
 
   return res.status(200).json({
-    user: { ...serializeUser(user, { isFollowing }), postsCount },
+    user: { ...serializeUser(user, { isFollowing, hasRequested }), postsCount },
   });
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  const allowedFields = ["firstName", "lastName", "bio", "location", "profilePicture", "bannerImage"];
+  // Note: "founder" is deliberately NOT editable here — it is granted
+  // manually in the database, never through the profile form.
+  const allowedFields = ["firstName", "lastName", "bio", "location", "profilePicture", "bannerImage", "isPrivate"];
   const updates = {};
 
   for (const field of allowedFields) {
@@ -164,7 +172,9 @@ export const toggleFollow = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: "You cannot follow yourself" });
   }
 
-  const targetUser = await User.findById(id).select("username followersCount");
+  const targetUser = await User.findById(id).select(
+    "username followersCount followingCount isPrivate followRequests"
+  );
 
   if (!targetUser) {
     return res.status(404).json({ error: "User not found" });
@@ -174,24 +184,67 @@ export const toggleFollow = asyncHandler(async (req, res) => {
     (followedId) => followedId.toString() === targetUser._id.toString()
   );
 
+  // Private accounts do not accept instant follows: create (or cancel) a
+  // follow request instead, and notify the account owner about it.
+  const hasRequested = (targetUser.followRequests || []).some(
+    (requesterId) => requesterId.toString() === req.currentUser._id.toString()
+  );
+
+  if (!isFollowing && targetUser.isPrivate) {
+    if (hasRequested) {
+      await User.updateOne(
+        { _id: targetUser._id },
+        { $pull: { followRequests: req.currentUser._id } }
+      );
+      await removeNotification({
+        from: req.currentUser._id,
+        to: targetUser._id,
+        type: "follow_request",
+      });
+    } else {
+      await User.updateOne(
+        { _id: targetUser._id },
+        { $addToSet: { followRequests: req.currentUser._id } }
+      );
+      await createNotification({
+        from: req.currentUser._id,
+        to: targetUser._id,
+        type: "follow_request",
+      });
+    }
+
+    const freshTarget = await User.findById(targetUser._id).select(PUBLIC_USER_FIELDS);
+
+    return res.status(200).json({
+      following: false,
+      requested: !hasRequested,
+      followersCount: freshTarget.followersCount,
+      followingCount: req.currentUser.followingCount,
+      user: serializeUser(freshTarget, { isFollowing: false, hasRequested: !hasRequested }),
+    });
+  }
+
+  // Counts are incremented/decremented (not recomputed from array size) so
+  // display counts that intentionally differ from the stored arrays — e.g.
+  // the founder account's follower total — survive follow/unfollow cycles.
   const mePipeline = isFollowing
     ? [
         { $set: { following: { $setDifference: [{ $ifNull: ["$following", []] }, [targetUser._id]] } } },
-        { $set: { followingCount: { $size: "$following" } } },
+        { $set: { followingCount: { $subtract: [{ $ifNull: ["$followingCount", 0] }, 1] } } },
       ]
     : [
         { $set: { following: { $setUnion: [{ $ifNull: ["$following", []] }, [targetUser._id]] } } },
-        { $set: { followingCount: { $size: "$following" } } },
+        { $set: { followingCount: { $add: [{ $ifNull: ["$followingCount", 0] }, 1] } } },
       ];
 
   const targetPipeline = isFollowing
     ? [
         { $set: { followers: { $setDifference: [{ $ifNull: ["$followers", []] }, [req.currentUser._id]] } } },
-        { $set: { followersCount: { $size: "$followers" } } },
+        { $set: { followersCount: { $subtract: [{ $ifNull: ["$followersCount", 0] }, 1] } } },
       ]
     : [
         { $set: { followers: { $setUnion: [{ $ifNull: ["$followers", []] }, [req.currentUser._id]] } } },
-        { $set: { followersCount: { $size: "$followers" } } },
+        { $set: { followersCount: { $add: [{ $ifNull: ["$followersCount", 0] }, 1] } } },
       ];
 
   await Promise.all([
@@ -220,9 +273,117 @@ export const toggleFollow = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     following: !isFollowing,
+    requested: false,
     followersCount: freshTarget.followersCount,
     followingCount: freshMe.followingCount,
     user: serializeUser(freshTarget, { isFollowing: !isFollowing }),
+  });
+});
+
+// Accepts a pending follow request addressed to the current user.
+export const acceptFollowRequest = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ error: "Invalid user id" });
+  }
+
+  if (id === req.currentUser._id.toString()) {
+    return res.status(400).json({ error: "You cannot follow yourself" });
+  }
+
+  const requester = await User.findById(id).select("username followingCount");
+
+  if (!requester) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  const hasRequest = (req.currentUser.followRequests || []).some(
+    (requesterId) => requesterId.toString() === requester._id.toString()
+  );
+
+  if (!hasRequest) {
+    return res.status(404).json({ error: "No follow request from this user" });
+  }
+
+  await Promise.all([
+    User.updateOne(
+      { _id: req.currentUser._id },
+      [
+        { $set: { followers: { $setUnion: [{ $ifNull: ["$followers", []], }, [requester._id]] } } },
+        { $set: { followersCount: { $add: [{ $ifNull: ["$followersCount", 0] }, 1] } } },
+      ],
+      { updatePipeline: true }
+    ),
+    User.updateOne(
+      { _id: requester._id },
+      [
+        { $set: { following: { $setUnion: [{ $ifNull: ["$following", []], }, [req.currentUser._id]] } } },
+        { $set: { followingCount: { $add: [{ $ifNull: ["$followingCount", 0] }, 1] } } },
+      ],
+      { updatePipeline: true }
+    ),
+    User.updateOne(
+      { _id: req.currentUser._id },
+      { $pull: { followRequests: requester._id } }
+    ),
+  ]);
+
+  await removeNotification({
+    from: requester._id,
+    to: req.currentUser._id,
+    type: "follow_request",
+  });
+  await createNotification({
+    from: requester._id,
+    to: req.currentUser._id,
+    type: "follow",
+  });
+
+  const [freshMe, freshRequester] = await Promise.all([
+    User.findById(req.currentUser._id).select("followersCount"),
+    User.findById(requester._id).select(PUBLIC_USER_FIELDS),
+  ]);
+
+  return res.status(200).json({
+    following: true,
+    requested: false,
+    followersCount: freshMe.followersCount,
+    followingCount: freshRequester.followingCount,
+    user: serializeUser(freshRequester, { isFollowing: true }),
+  });
+});
+
+// Declines (removes) a pending follow request addressed to the current user.
+export const declineFollowRequest = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ error: "Invalid user id" });
+  }
+
+  const requester = await User.findById(id).select("followingCount");
+
+  if (!requester) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  await User.updateOne(
+    { _id: req.currentUser._id },
+    { $pull: { followRequests: requester._id } }
+  );
+  await removeNotification({
+    from: requester._id,
+    to: req.currentUser._id,
+    type: "follow_request",
+  });
+
+  return res.status(200).json({
+    following: false,
+    requested: false,
+    followersCount: req.currentUser.followersCount,
+    followingCount: requester.followingCount,
+    user: serializeUser(requester, { isFollowing: false }),
   });
 });
 
@@ -240,13 +401,18 @@ export const searchUsers = asyncHandler(async (req, res) => {
     _id: { $ne: req.currentUser._id },
     $or: [{ username: regex }, { firstName: regex }, { lastName: regex }],
   })
-    .select(PUBLIC_USER_FIELDS)
+    .select(`${PUBLIC_USER_FIELDS} followRequests`)
     .sort({ followersCount: -1, username: 1 })
     .limit(20);
 
   return res.status(200).json({
     users: users.map((user) =>
-      serializeUser(user, { isFollowing: followingIds.has(user._id.toString()) })
+      serializeUser(user, {
+        isFollowing: followingIds.has(user._id.toString()),
+        hasRequested: (user.followRequests || []).some(
+          (requesterId) => requesterId.toString() === req.currentUser._id.toString()
+        ),
+      })
     ),
   });
 });
@@ -255,9 +421,17 @@ export const getSuggestedUsers = asyncHandler(async (req, res) => {
   const users = await User.find({
     _id: { $ne: req.currentUser._id, $nin: req.currentUser.following },
   })
-    .select(PUBLIC_USER_FIELDS)
+    .select(`${PUBLIC_USER_FIELDS} followRequests`)
     .sort({ followersCount: -1, createdAt: -1 })
     .limit(5);
 
-  return res.status(200).json({ users: users.map((user) => serializeUser(user)) });
+  return res.status(200).json({
+    users: users.map((user) =>
+      serializeUser(user, {
+        hasRequested: (user.followRequests || []).some(
+          (requesterId) => requesterId.toString() === req.currentUser._id.toString()
+        ),
+      })
+    ),
+  });
 });

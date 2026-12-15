@@ -60,6 +60,14 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    founder: {
+      type: Boolean,
+      default: false,
+    },
+    isPrivate: {
+      type: Boolean,
+      default: false,
+    },
     followers: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -67,6 +75,14 @@ const userSchema = new mongoose.Schema(
       },
     ],
     following: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    // Pending follow requests (only used when isPrivate is true):
+    // user IDs who asked to follow this account and await a decision.
+    followRequests: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",

@@ -18,6 +18,23 @@ import { escapeRegex } from "../utils/regex.js";
 
 const populatePostUser = { path: "user", select: PUBLIC_USER_FIELDS };
 
+// Authors whose private posts must stay hidden from the current user:
+// everyone private except the user themselves and accounts they follow.
+const getHiddenPrivateAuthorIds = async (currentUser) => {
+  const privateUsers = await User.find({
+    isPrivate: true,
+    _id: { $ne: currentUser._id, $nin: currentUser.following },
+  })
+    .select("_id")
+    .lean();
+
+  return privateUsers.map((user) => user._id);
+};
+
+const canViewAuthorPosts = (authorId, currentUser) =>
+  authorId.toString() === currentUser._id.toString() ||
+  currentUser.following.some((id) => id.toString() === authorId.toString());
+
 export const getPosts = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const feed = req.query.feed === "following" ? "following" : "for-you";
@@ -25,6 +42,12 @@ export const getPosts = asyncHandler(async (req, res) => {
 
   if (feed === "following") {
     filter.user = { $in: [...req.currentUser.following, req.currentUser._id] };
+  } else {
+    const hiddenAuthorIds = await getHiddenPrivateAuthorIds(req.currentUser);
+
+    if (hiddenAuthorIds.length > 0) {
+      filter.user = { $nin: hiddenAuthorIds };
+    }
   }
 
   const [total, posts] = await Promise.all([
@@ -46,10 +69,17 @@ export const getUserPosts = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const username = req.params.username?.toLowerCase();
 
-  const user = await User.findOne({ username }).select("_id");
+  const user = await User.findOne({ username }).select("_id isPrivate");
 
   if (!user) {
     return res.status(404).json({ error: "User not found" });
+  }
+
+  if (user.isPrivate && !canViewAuthorPosts(user._id, req.currentUser)) {
+    return res.status(200).json({
+      posts: [],
+      pagination: paginationMeta({ page, limit, total: 0 }),
+    });
   }
 
   const filter = { user: user._id };
@@ -81,6 +111,10 @@ export const getPostById = asyncHandler(async (req, res) => {
     return res.status(404).json({ error: "Post not found" });
   }
 
+  if (post.user?.isPrivate && !canViewAuthorPosts(post.user._id, req.currentUser)) {
+    return res.status(404).json({ error: "Post not found" });
+  }
+
   return res.status(200).json({ post: serializePost(post, req.currentUser._id) });
 });
 
@@ -92,7 +126,14 @@ export const searchPosts = asyncHandler(async (req, res) => {
   }
 
   const regex = new RegExp(escapeRegex(query), "i");
-  const posts = await Post.find({ content: regex })
+  const hiddenAuthorIds = await getHiddenPrivateAuthorIds(req.currentUser);
+  const filter = { content: regex };
+
+  if (hiddenAuthorIds.length > 0) {
+    filter.user = { $nin: hiddenAuthorIds };
+  }
+
+  const posts = await Post.find(filter)
     .sort({ createdAt: -1 })
     .limit(20)
     .populate(populatePostUser);

@@ -63,6 +63,7 @@ export default function SearchScreen() {
               onPress={() => openProfile(item.username)}
               onFollow={() => followMutation.mutate(item._id)}
               isFollowing={Boolean(item.isFollowing)}
+              requested={Boolean(item.hasRequested)}
               followLoading={followMutation.isPending}
             />
           )}
@@ -95,6 +96,7 @@ export default function SearchScreen() {
             onPress={() => openProfile(item.username)}
             onFollow={() => followMutation.mutate(item._id)}
             isFollowing={Boolean(item.isFollowing)}
+              requested={Boolean(item.hasRequested)}
             followLoading={followMutation.isPending}
           />
         )}

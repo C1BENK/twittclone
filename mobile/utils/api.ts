@@ -99,10 +99,33 @@ export const userApi = {
   toggleFollow: async (api: ApiClient, userId: string) => {
     const response = await api.post<{
       following: boolean;
+      requested: boolean;
       followersCount: number;
       followingCount: number;
       user: User;
     }>(`/users/follow/${userId}`);
+    return response.data;
+  },
+
+  acceptFollowRequest: async (api: ApiClient, userId: string) => {
+    const response = await api.post<{
+      following: boolean;
+      requested: boolean;
+      followersCount: number;
+      followingCount: number;
+      user: User;
+    }>(`/users/follow-requests/${userId}/accept`);
+    return response.data;
+  },
+
+  declineFollowRequest: async (api: ApiClient, userId: string) => {
+    const response = await api.post<{
+      following: boolean;
+      requested: boolean;
+      followersCount: number;
+      followingCount: number;
+      user: User;
+    }>(`/users/follow-requests/${userId}/decline`);
     return response.data;
   },
 };

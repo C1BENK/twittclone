@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import EmptyState from "../../components/EmptyState";
 import NotificationItem from "../../components/NotificationItem";
 import { colors } from "../../constants/theme";
+import { useFollowRequestActions } from "../../../hooks/useFollow";
 import { useNotifications } from "../../../hooks/useNotification";
 
 export default function NotificationsScreen() {
@@ -32,6 +33,7 @@ export default function NotificationsScreen() {
     markAllAsRead,
     isMarkingAllRead,
   } = useNotifications();
+  const { acceptRequest, declineRequest } = useFollowRequestActions();
 
   const openNotification = (notification: (typeof notifications)[number]) => {
     if (notification.post?._id) {
@@ -70,6 +72,8 @@ export default function NotificationsScreen() {
             notification={item}
             onPress={() => openNotification(item)}
             onDelete={() => deleteNotification(item._id)}
+            onAcceptRequest={() => acceptRequest(item.from._id)}
+            onDeclineRequest={() => declineRequest(item.from._id)}
           />
         )}
         ListEmptyComponent={

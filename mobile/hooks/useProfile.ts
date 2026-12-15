@@ -12,6 +12,7 @@ export type ProfileForm = {
   lastName: string;
   bio: string;
   location: string;
+  isPrivate: boolean;
 };
 
 const emptyForm: ProfileForm = {
@@ -19,6 +20,7 @@ const emptyForm: ProfileForm = {
   lastName: "",
   bio: "",
   location: "",
+  isPrivate: false,
 };
 
 export const useProfile = () => {
@@ -35,6 +37,7 @@ export const useProfile = () => {
       lastName: currentUser.lastName || "",
       bio: currentUser.bio || "",
       location: currentUser.location || "",
+      isPrivate: Boolean(currentUser.isPrivate),
     });
   }, [currentUser]);
 
@@ -51,7 +54,7 @@ export const useProfile = () => {
     },
   });
 
-  const updateFormField = (field: keyof ProfileForm, value: string) => {
+  const updateFormField = (field: keyof ProfileForm, value: string | boolean) => {
     setFormData((current) => ({ ...current, [field]: value }));
   };
 

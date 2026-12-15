@@ -10,6 +10,9 @@ export type User = {
   bio: string;
   location: string;
   verified: boolean;
+  founder?: boolean;
+  isPrivate?: boolean;
+  hasRequested?: boolean;
   followersCount: number;
   followingCount: number;
   postsCount?: number;
@@ -41,7 +44,7 @@ export type Comment = {
   updatedAt?: string;
 };
 
-export type NotificationType = "like" | "comment" | "follow";
+export type NotificationType = "like" | "comment" | "follow" | "follow_request";
 
 export type Notification = {
   _id: string;

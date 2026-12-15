@@ -1,5 +1,5 @@
 export const PUBLIC_USER_FIELDS =
-  "username firstName lastName profilePicture bannerImage bio location verified followersCount followingCount createdAt";
+  "username firstName lastName profilePicture bannerImage bio location verified founder isPrivate followersCount followingCount createdAt";
 
 const asPlainObject = (document) =>
   typeof document.toObject === "function" ? document.toObject() : { ...document };
@@ -7,7 +7,10 @@ const asPlainObject = (document) =>
 const isSameId = (value, otherValue) =>
   value && otherValue ? value.toString() === otherValue.toString() : false;
 
-export const serializeUser = (user, { isPrivate = false, isFollowing = false } = {}) => {
+export const serializeUser = (
+  user,
+  { isPrivate = false, isFollowing = false, hasRequested = false } = {}
+) => {
   const raw = asPlainObject(user);
   const {
     __v,
@@ -15,6 +18,7 @@ export const serializeUser = (user, { isPrivate = false, isFollowing = false } =
     clerkId,
     followers,
     following,
+    followRequests,
     ...userFields
   } = raw;
 
@@ -22,6 +26,7 @@ export const serializeUser = (user, { isPrivate = false, isFollowing = false } =
     ...userFields,
     ...(isPrivate ? { email, clerkId } : {}),
     isFollowing,
+    hasRequested,
   };
 };
 

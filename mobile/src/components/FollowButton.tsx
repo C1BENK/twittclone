@@ -4,6 +4,7 @@ import { colors, radii } from "../constants/theme";
 
 type FollowButtonProps = {
   isFollowing: boolean;
+  requested?: boolean;
   onPress: () => void;
   loading?: boolean;
   compact?: boolean;
@@ -11,37 +12,43 @@ type FollowButtonProps = {
 
 const FollowButton = ({
   isFollowing,
+  requested = false,
   onPress,
   loading,
   compact = false,
-}: FollowButtonProps) => (
-  <Pressable
-    onPress={onPress}
-    disabled={loading}
-    accessibilityRole="button"
-    accessibilityLabel={isFollowing ? "Unfollow" : "Follow"}
-    style={({ pressed }) => [
-      styles.button,
-      compact ? styles.compact : styles.regular,
-      isFollowing ? styles.following : styles.follow,
-      pressed && styles.pressed,
-    ]}
-  >
-    {loading ? (
-      <ActivityIndicator size="small" color={isFollowing ? colors.text : colors.black} />
-    ) : (
-      <Text
-        style={[
-          styles.label,
-          isFollowing ? styles.followingLabel : styles.followLabel,
-          compact && styles.compactLabel,
-        ]}
-      >
-        {isFollowing ? "Following" : "Follow"}
-      </Text>
-    )}
-  </Pressable>
-);
+}: FollowButtonProps) => {
+  const label = requested ? "Requested" : isFollowing ? "Following" : "Follow";
+  const outlined = isFollowing || requested;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={loading}
+      accessibilityRole="button"
+      accessibilityLabel={requested ? "Cancel follow request" : label}
+      style={({ pressed }) => [
+        styles.button,
+        compact ? styles.compact : styles.regular,
+        outlined ? styles.following : styles.follow,
+        pressed && styles.pressed,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={outlined ? colors.text : colors.black} />
+      ) : (
+        <Text
+          style={[
+            styles.label,
+            outlined ? styles.followingLabel : styles.followLabel,
+            compact && styles.compactLabel,
+          ]}
+        >
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+};
 
 const styles = StyleSheet.create({
   button: {

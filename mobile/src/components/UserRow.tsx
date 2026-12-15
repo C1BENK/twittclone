@@ -12,6 +12,7 @@ type UserRowProps = {
   onPress?: () => void;
   onFollow?: () => void;
   isFollowing?: boolean;
+  requested?: boolean;
   followLoading?: boolean;
   showFollow?: boolean;
 };
@@ -21,6 +22,7 @@ const UserRow = ({
   onPress,
   onFollow,
   isFollowing = false,
+  requested = false,
   followLoading,
   showFollow = true,
 }: UserRowProps) => (
@@ -58,6 +60,7 @@ const UserRow = ({
       <View style={styles.follow}>
         <FollowButtonComponent
           isFollowing={isFollowing}
+          requested={requested}
           onPress={onFollow}
           loading={followLoading}
           compact

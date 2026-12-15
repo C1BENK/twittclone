@@ -10,27 +10,40 @@ type NotificationItemProps = {
   notification: Notification;
   onPress?: () => void;
   onDelete: () => void;
+  onAcceptRequest?: () => void;
+  onDeclineRequest?: () => void;
 };
 
 const notificationMeta = {
   like: { icon: "heart" as const, color: colors.like, action: "liked your post" },
   comment: { icon: "chatbubble" as const, color: colors.blue, action: "replied to your post" },
   follow: { icon: "person-add" as const, color: colors.blue, action: "followed you" },
+  follow_request: {
+    icon: "person-add" as const,
+    color: colors.blue,
+    action: "requested to follow you",
+  },
 };
 
 const NotificationItem = ({
   notification,
   onPress,
   onDelete,
+  onAcceptRequest,
+  onDeclineRequest,
 }: NotificationItemProps) => {
   const meta = notificationMeta[notification.type];
   const isReplyLike = notification.type === "like" && Boolean(notification.comment);
   const action = isReplyLike ? "liked your reply" : meta.action;
 
+  const isFollowRequest =
+    notification.type === "follow_request" && Boolean(onAcceptRequest && onDeclineRequest);
+
   return (
-    // Plain View row: the delete Pressable must not be nested inside the
-    // row Pressable (invalid nested <button> on react-native-web).
-    <View style={[styles.row, !notification.read && styles.unread]}>
+    // Plain View row: the delete (and request action) Pressables must not
+    // be nested inside the row Pressable (invalid nested <button> on web).
+    <View style={[styles.outer, !notification.read && styles.unread]}>
+      <View style={styles.row}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -75,20 +88,78 @@ const NotificationItem = ({
       >
         <Ionicons name="close" size={16} color={colors.textSecondary} />
       </Pressable>
+      </View>
+
+      {isFollowRequest ? (
+        <View style={styles.requestActions}>
+          <Pressable
+            onPress={onDeclineRequest}
+            accessibilityRole="button"
+            accessibilityLabel="Decline follow request"
+            style={({ pressed }) => [styles.declineButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.declineText}>Tolak</Text>
+          </Pressable>
+          <Pressable
+            onPress={onAcceptRequest}
+            accessibilityRole="button"
+            accessibilityLabel="Accept follow request"
+            style={({ pressed }) => [styles.acceptButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.acceptText}>Terima</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  outer: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.background,
+  },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.background,
+  },
+  requestActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  declineButton: {
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  declineText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  acceptButton: {
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  acceptText: {
+    color: colors.black,
+    fontSize: 14,
+    fontWeight: "700",
   },
   unread: {
     backgroundColor: colors.blueSoft,
