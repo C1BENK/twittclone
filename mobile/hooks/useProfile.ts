@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../utils/alert";
 
 import { useApiClient, userApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
@@ -50,7 +50,7 @@ export const useProfile = () => {
       queryClient.invalidateQueries({ queryKey: ["userPosts", user.username] });
     },
     onError: (error: unknown) => {
-      Alert.alert("Could not update profile", getApiErrorMessage(error));
+      showAlert("Could not update profile", getApiErrorMessage(error));
     },
   });
 

@@ -5,7 +5,7 @@ import {
   useInfiniteQuery,
   type InfiniteData,
 } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../utils/alert";
 
 import { useApiClient, postApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
@@ -81,7 +81,7 @@ export const usePosts = (username?: string, feed: Feed = "for-you") => {
       queryClient.setQueryData<Post>(["post", postId], (current) =>
         current ? togglePostLike(current, postId) : current
       );
-      Alert.alert("Could not update like", getApiErrorMessage(error));
+      showAlert("Could not update like", getApiErrorMessage(error));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
@@ -98,7 +98,7 @@ export const usePosts = (username?: string, feed: Feed = "for-you") => {
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
     },
     onError: (error) => {
-      Alert.alert("Could not delete post", getApiErrorMessage(error));
+      showAlert("Could not delete post", getApiErrorMessage(error));
     },
   });
 
@@ -160,7 +160,7 @@ export const useLikePost = () => {
       queryClient.invalidateQueries({ queryKey: ["post"] });
     },
     onError: (error) => {
-      Alert.alert("Could not update like", getApiErrorMessage(error));
+      showAlert("Could not update like", getApiErrorMessage(error));
     },
   });
 };
@@ -179,7 +179,7 @@ export const useDeletePost = (onSuccess?: (postId: string) => void) => {  const 
       onSuccess?.(postId);
     },
     onError: (error) => {
-      Alert.alert("Could not delete post", getApiErrorMessage(error));
+      showAlert("Could not delete post", getApiErrorMessage(error));
     },
   });
 };

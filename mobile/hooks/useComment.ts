@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../utils/alert";
 
 import { useApiClient, commentApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
@@ -25,7 +25,7 @@ export const useComments = (postId: string) => {
       queryClient.invalidateQueries({ queryKey: ["userPosts"] });
     },
     onError: (error) => {
-      Alert.alert("Could not reply", getApiErrorMessage(error));
+      showAlert("Could not reply", getApiErrorMessage(error));
     },
   });
 
@@ -35,7 +35,7 @@ export const useComments = (postId: string) => {
       queryClient.invalidateQueries({ queryKey: ["comments", postId] });
     },
     onError: (error) => {
-      Alert.alert("Could not update like", getApiErrorMessage(error));
+      showAlert("Could not update like", getApiErrorMessage(error));
     },
   });
 
@@ -47,13 +47,13 @@ export const useComments = (postId: string) => {
       queryClient.invalidateQueries({ queryKey: ["posts"] });
     },
     onError: (error) => {
-      Alert.alert("Could not delete reply", getApiErrorMessage(error));
+      showAlert("Could not delete reply", getApiErrorMessage(error));
     },
   });
 
   const replyToPost = (content: string, onSuccess?: () => void) => {
     if (!content.trim()) {
-      Alert.alert("Empty reply", "Write something before replying.");
+      showAlert("Empty reply", "Write something before replying.");
       return;
     }
 

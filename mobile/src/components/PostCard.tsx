@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { Alert, Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 
 import Avatar from "./Avatar";
+import ConfirmDialog from "./ConfirmDialog";
 import ActionButton from "./ActionButton";
 import VerifiedBadge from "./VerifiedBadge";
 import { colors } from "../constants/theme";
@@ -38,13 +40,11 @@ const PostCard = ({
     }
   };
 
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
   const openMenu = () => {
     if (!onDelete) return;
-
-    Alert.alert("Post options", undefined, [
-      { text: "Delete post", style: "destructive", onPress: onDelete },
-      { text: "Cancel", style: "cancel" },
-    ]);
+    setIsMenuOpen(true);
   };
 
   return (
@@ -117,6 +117,20 @@ const PostCard = ({
           <ActionButton icon="share-outline" label="Share post" onPress={handleShare} />
         </View>
       </View>
+
+      <ConfirmDialog
+        visible={isMenuOpen}
+        title="Hapus postingan?"
+        message="Postingan ini akan dihapus permanen."
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        destructive
+        onCancel={() => setIsMenuOpen(false)}
+        onConfirm={() => {
+          setIsMenuOpen(false);
+          onDelete?.();
+        }}
+      />
     </View>
   );
 };

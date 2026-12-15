@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Avatar from "./Avatar";
 import EmptyState from "./EmptyState";
+import ConfirmDialog from "./ConfirmDialog";
 import FollowButton from "./FollowButton";
 import PostCard from "./PostCard";
 import VerifiedBadge from "./VerifiedBadge";
@@ -37,7 +38,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
   const { user, isLoading, error, refetch: refetchProfile } = useUserProfile(username);
   const postsState = usePosts(username);
   const followMutation = useFollow(username);
-  const { handleSignOut } = useSignOut();
+  const { handleSignOut, isConfirmOpen, cancelSignOut, confirmSignOut } = useSignOut();
 
   const isOwnProfile = currentUser?._id === user?._id;
   const isLockedProfile = Boolean(user?.isPrivate && !isOwnProfile && !user?.isFollowing);
@@ -262,6 +263,17 @@ const ProfileView = ({ username }: ProfileViewProps) => {
         }}
         onEndReachedThreshold={0.5}
         contentContainerStyle={{ paddingBottom: 24 }}
+      />
+
+      <ConfirmDialog
+        visible={isConfirmOpen}
+        title="Log out of X?"
+        message="You can always log back in at any time."
+        confirmLabel="Log out"
+        cancelLabel="Cancel"
+        destructive
+        onCancel={cancelSignOut}
+        onConfirm={confirmSignOut}
       />
     </View>
   );

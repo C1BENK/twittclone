@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Avatar from "./Avatar";
+import ConfirmDialog from "./ConfirmDialog";
 import ActionButton from "./ActionButton";
 import VerifiedBadge from "./VerifiedBadge";
 import { colors } from "../constants/theme";
@@ -21,13 +23,11 @@ const CommentCard = ({
   onAvatarPress,
   onDelete,
 }: CommentCardProps) => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
   const openMenu = () => {
     if (!onDelete) return;
-
-    Alert.alert("Reply options", undefined, [
-      { text: "Delete reply", style: "destructive", onPress: onDelete },
-      { text: "Cancel", style: "cancel" },
-    ]);
+    setIsMenuOpen(true);
   };
 
   return (
@@ -70,6 +70,20 @@ const CommentCard = ({
           />
         </View>
       </View>
+
+      <ConfirmDialog
+        visible={isMenuOpen}
+        title="Hapus balasan?"
+        message="Balasan ini akan dihapus permanen."
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        destructive
+        onCancel={() => setIsMenuOpen(false)}
+        onConfirm={() => {
+          setIsMenuOpen(false);
+          onDelete?.();
+        }}
+      />
     </View>
   );
 };

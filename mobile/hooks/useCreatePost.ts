@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import { showAlert } from "../utils/alert";
 import * as ImagePicker from "expo-image-picker";
 
 import { useApiClient, postApi } from "../utils/api";
@@ -83,7 +84,7 @@ export const useCreatePost = () => {
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
     },
     onError: (error) => {
-      Alert.alert("Could not post", getApiErrorMessage(error, "Failed to create post."));
+      showAlert("Could not post", getApiErrorMessage(error, "Failed to create post."));
     },
   });
 
@@ -99,7 +100,7 @@ export const useCreatePost = () => {
 
     if (permission.status !== "granted") {
       const source = useCamera ? "camera" : "photo library";
-      Alert.alert("Permission needed", `Please allow access to your ${source}.`);
+      showAlert("Permission needed", `Please allow access to your ${source}.`);
       return;
     }
 
@@ -119,7 +120,7 @@ export const useCreatePost = () => {
     if (!asset) return;
 
     if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      Alert.alert("Image too large", "Please choose an image smaller than 4MB.");
+      showAlert("Image too large", "Please choose an image smaller than 4MB.");
       return;
     }
 
@@ -133,7 +134,7 @@ export const useCreatePost = () => {
 
   const createPost = () => {
     if (!content.trim() && !selectedFile) {
-      Alert.alert("Empty post", "Write something or add an image before posting.");
+      showAlert("Empty post", "Write something or add an image before posting.");
       return;
     }
 

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../utils/alert";
 
 import { useApiClient, userApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
@@ -45,7 +45,7 @@ export const useFollow = (username?: string) => {
       queryClient.invalidateQueries({ queryKey: ["posts", "following"] });
     },
     onError: (error) => {
-      Alert.alert("Could not update follow", getApiErrorMessage(error));
+      showAlert("Could not update follow", getApiErrorMessage(error));
     },
   });
 };
@@ -69,7 +69,7 @@ export const useFollowRequestActions = () => {
     mutationFn: (userId: string) => userApi.acceptFollowRequest(api, userId),
     onSuccess: invalidateFollowState,
     onError: (error) => {
-      Alert.alert("Could not accept request", getApiErrorMessage(error));
+      showAlert("Could not accept request", getApiErrorMessage(error));
     },
   });
 
@@ -77,7 +77,7 @@ export const useFollowRequestActions = () => {
     mutationFn: (userId: string) => userApi.declineFollowRequest(api, userId),
     onSuccess: invalidateFollowState,
     onError: (error) => {
-      Alert.alert("Could not decline request", getApiErrorMessage(error));
+      showAlert("Could not decline request", getApiErrorMessage(error));
     },
   });
 

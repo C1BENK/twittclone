@@ -4,7 +4,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
-import { Alert } from "react-native";
+import { showAlert } from "../utils/alert";
 
 import { useApiClient, notificationApi } from "../utils/api";
 import { getApiErrorMessage } from "../utils/errors";
@@ -72,7 +72,7 @@ export const useNotifications = () => {
       if (context?.previous) {
         queryClient.setQueryData(["notifications"], context.previous);
       }
-      Alert.alert("Could not remove notification", getApiErrorMessage(error));
+      showAlert("Could not remove notification", getApiErrorMessage(error));
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });

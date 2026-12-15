@@ -3,7 +3,8 @@ import { useSignIn, useSSO } from "@clerk/expo";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import { showAlert } from "../utils/alert";
 
 // Required so the browser auth session can be completed when the app is
 // resumed on web/Android after the provider redirect.
@@ -113,7 +114,7 @@ export const useSocialAuth = () => {
           signUpStatus: result.signUp?.status,
         });
 
-        Alert.alert(
+        showAlert(
           "Sign in incomplete",
           "The provider returned without a session. Make sure this redirect URL is allowed in Clerk: " +
             redirectUrl
@@ -123,7 +124,7 @@ export const useSocialAuth = () => {
       console.log("Error in social auth", error);
 
       if (error instanceof Error && error.message === "SIGN_IN_TIMEOUT") {
-        Alert.alert(
+        showAlert(
           "Sign in timed out",
           "The browser did not return to the app. Please try again."
         );
@@ -135,7 +136,7 @@ export const useSocialAuth = () => {
       if (/cancel|dismiss/i.test(message)) return;
 
       const provider = strategy === "oauth_google" ? "Google" : "Apple";
-      Alert.alert(
+      showAlert(
         "Sign in failed",
         message || `Could not continue with ${provider}. Please try again.`
       );
