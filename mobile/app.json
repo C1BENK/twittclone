@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "Devora",
+    "slug": "devora",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon-x.png",
@@ -12,21 +12,25 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#0b0d12",
         "foregroundImage": "./assets/images/adaptive-icon-x.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Devora",
+      "shortName": "Devora",
+      "themeColor": "#0b0d12",
+      "backgroundColor": "#0b0d12"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000",
+          "backgroundColor": "#0b0d12",
           "image": "./assets/images/splash-icon-x.png",
           "imageWidth": 120
         }

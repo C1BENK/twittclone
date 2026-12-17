@@ -11,6 +11,7 @@ import { ENV } from "../config/env.js";
 import Post from "../models/post.model.js";
 import User from "../models/user.model.js";
 import { createNotification, removeNotification } from "../utils/notification.js";
+import { sanitizeList } from "../utils/sanitize.js";
 import { PUBLIC_USER_FIELDS, serializeUser } from "../utils/serialize.js";
 import { buildUniqueUsername, sanitizeUsername } from "../utils/username.js";
 import { escapeRegex } from "../utils/regex.js";
@@ -146,13 +147,38 @@ export const getUserProfile = asyncHandler(async (req, res) => {
 export const updateProfile = asyncHandler(async (req, res) => {
   // Note: "founder" is deliberately NOT editable here — it is granted
   // manually in the database, never through the profile form.
-  const allowedFields = ["firstName", "lastName", "bio", "location", "profilePicture", "bannerImage", "isPrivate"];
+  const allowedTextFields = [
+    "firstName",
+    "lastName",
+    "bio",
+    "location",
+    "headline",
+    "githubUrl",
+    "websiteUrl",
+    "profilePicture",
+    "bannerImage",
+  ];
+  const allowedBooleanFields = ["isPrivate", "openToCollaborate"];
   const updates = {};
 
-  for (const field of allowedFields) {
+  for (const field of allowedTextFields) {
     if (req.body[field] !== undefined) {
       updates[field] = typeof req.body[field] === "string" ? req.body[field].trim() : req.body[field];
     }
+  }
+
+  for (const field of allowedBooleanFields) {
+    if (req.body[field] !== undefined) {
+      updates[field] = Boolean(req.body[field]);
+    }
+  }
+
+  if (req.body.skills !== undefined) {
+    updates.skills = sanitizeList(req.body.skills, {
+      maxItems: 12,
+      maxLength: 24,
+      lowercase: false,
+    });
   }
 
   if (Object.keys(updates).length === 0) {

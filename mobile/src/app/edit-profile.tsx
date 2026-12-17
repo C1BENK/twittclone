@@ -179,12 +179,56 @@ export default function EditProfileScreen() {
           placeholder="Describe yourself"
         />
         <Field
+          label="Headline"
+          value={formData.headline}
+          maxLength={80}
+          onChangeText={(value) => updateFormField("headline", value)}
+          placeholder="Fullstack Developer · React & Node"
+        />
+        <Field
           label="Location"
           value={formData.location}
           maxLength={30}
           onChangeText={(value) => updateFormField("location", value)}
           placeholder="Add your location"
         />
+        <Field
+          label="Skills (pisahkan dengan koma)"
+          value={formData.skillsText}
+          maxLength={240}
+          onChangeText={(value) => updateFormField("skillsText", value)}
+          placeholder="React, TypeScript, Python, MongoDB"
+        />
+        <Field
+          label="GitHub URL"
+          value={formData.githubUrl}
+          maxLength={120}
+          onChangeText={(value) => updateFormField("githubUrl", value)}
+          placeholder="https://github.com/username"
+        />
+        <Field
+          label="Website / Portfolio URL"
+          value={formData.websiteUrl}
+          maxLength={120}
+          onChangeText={(value) => updateFormField("websiteUrl", value)}
+          placeholder="https://your-site.dev"
+        />
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchTextWrap}>
+            <Text style={styles.switchTitle}>Terbuka untuk kolaborasi</Text>
+            <Text style={styles.switchHint}>
+              Tampilkan badge di profil bahwa kamu siap diajak kerja sama proyek.
+            </Text>
+          </View>
+          <Switch
+            value={formData.openToCollaborate}
+            onValueChange={(value) => updateFormField("openToCollaborate", value)}
+            trackColor={{ false: colors.border, true: colors.blue }}
+            thumbColor={colors.white}
+            accessibilityLabel="Terbuka untuk kolaborasi"
+          />
+        </View>
 
         <View style={styles.switchRow}>
           <View style={styles.switchTextWrap}>

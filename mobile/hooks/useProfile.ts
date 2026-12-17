@@ -15,6 +15,11 @@ export type ProfileForm = {
   bio: string;
   location: string;
   isPrivate: boolean;
+  headline: string;
+  skillsText: string;
+  githubUrl: string;
+  websiteUrl: string;
+  openToCollaborate: boolean;
 };
 
 const emptyForm: ProfileForm = {
@@ -23,6 +28,11 @@ const emptyForm: ProfileForm = {
   bio: "",
   location: "",
   isPrivate: false,
+  headline: "",
+  skillsText: "",
+  githubUrl: "",
+  websiteUrl: "",
+  openToCollaborate: false,
 };
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -83,11 +93,32 @@ export const useProfile = () => {
       bio: currentUser.bio || "",
       location: currentUser.location || "",
       isPrivate: Boolean(currentUser.isPrivate),
+      headline: currentUser.headline || "",
+      skillsText: (currentUser.skills || []).join(", "),
+      githubUrl: currentUser.githubUrl || "",
+      websiteUrl: currentUser.websiteUrl || "",
+      openToCollaborate: Boolean(currentUser.openToCollaborate),
     });
   }, [currentUser]);
 
   const updateProfileMutation = useMutation({
-    mutationFn: (profileData: ProfileForm) => userApi.updateProfile(api, profileData),
+    mutationFn: (profileData: ProfileForm) =>
+      userApi.updateProfile(api, {
+        firstName: profileData.firstName,
+        lastName: profileData.lastName,
+        bio: profileData.bio,
+        location: profileData.location,
+        isPrivate: profileData.isPrivate,
+        headline: profileData.headline,
+        githubUrl: profileData.githubUrl,
+        websiteUrl: profileData.websiteUrl,
+        openToCollaborate: profileData.openToCollaborate,
+        skills: profileData.skillsText
+          .split(",")
+          .map((skill) => skill.trim())
+          .filter(Boolean)
+          .slice(0, 12),
+      }),
     onSuccess: (user) => {
       queryClient.setQueryData<User>(["currentUser"], user);
       queryClient.invalidateQueries({ queryKey: ["userProfile", user.username] });

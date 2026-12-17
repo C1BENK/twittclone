@@ -1,5 +1,5 @@
 export const PUBLIC_USER_FIELDS =
-  "username firstName lastName profilePicture bannerImage bio location verified founder isPrivate followersCount followingCount createdAt";
+  "username firstName lastName profilePicture bannerImage bio location headline skills githubUrl websiteUrl openToCollaborate verified founder isPrivate followersCount followingCount createdAt";
 
 const asPlainObject = (document) =>
   typeof document.toObject === "function" ? document.toObject() : { ...document };
@@ -58,6 +58,82 @@ export const serializeComment = (comment, currentUserId) => {
     user: user ? serializeUser(user) : null,
     likesCount: raw.likesCount ?? likes.length,
     isLiked: currentUserId ? likes.some((id) => isSameId(id, currentUserId)) : false,
+  };
+};
+
+export const serializeRoom = (room) => {
+  const raw = asPlainObject(room);
+  const { __v, createdBy, ...fields } = raw;
+
+  return {
+    ...fields,
+    createdBy: createdBy
+      ? typeof createdBy === "object" && createdBy.username
+        ? serializeUser(createdBy)
+        : createdBy
+      : null,
+  };
+};
+
+export const serializeRoomMessage = (message) => {
+  const raw = asPlainObject(message);
+  const { __v, user, ...fields } = raw;
+
+  return {
+    ...fields,
+    user: user ? serializeUser(user) : null,
+  };
+};
+
+export const serializeSnippet = (snippet, currentUserId) => {
+  const raw = asPlainObject(snippet);
+  const { __v, likes = [], user, ...fields } = raw;
+
+  return {
+    ...fields,
+    tags: raw.tags ?? [],
+    user: user ? serializeUser(user) : null,
+    likesCount: raw.likesCount ?? likes.length,
+    isLiked: currentUserId ? likes.some((id) => isSameId(id, currentUserId)) : false,
+  };
+};
+
+export const serializeThread = (thread, currentUserId) => {
+  const raw = asPlainObject(thread);
+  const { __v, likes = [], user, ...fields } = raw;
+
+  return {
+    ...fields,
+    tags: raw.tags ?? [],
+    user: user ? serializeUser(user) : null,
+    likesCount: raw.likesCount ?? likes.length,
+    isLiked: currentUserId ? likes.some((id) => isSameId(id, currentUserId)) : false,
+  };
+};
+
+export const serializeThreadReply = (reply) => {
+  const raw = asPlainObject(reply);
+  const { __v, user, ...fields } = raw;
+
+  return {
+    ...fields,
+    user: user ? serializeUser(user) : null,
+  };
+};
+
+export const serializeCollab = (collab, currentUserId) => {
+  const raw = asPlainObject(collab);
+  const { __v, interested = [], user, ...fields } = raw;
+
+  return {
+    ...fields,
+    rolesNeeded: raw.rolesNeeded ?? [],
+    skills: raw.skills ?? [],
+    user: user ? serializeUser(user) : null,
+    interestedCount: raw.interestedCount ?? interested.length,
+    isInterested: currentUserId
+      ? interested.some((id) => isSameId(id, currentUserId))
+      : false,
   };
 };
 

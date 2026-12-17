@@ -1,4 +1,4 @@
-const STATIC_CACHE = "twittclone-static-v1";
+const STATIC_CACHE = "devora-static-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

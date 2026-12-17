@@ -1,13 +1,13 @@
 {
-  "name": "TwittClone",
-  "short_name": "TwittClone",
-  "description": "Clone Twitter/X — post, like, komentar, follow, dan notifikasi.",
+  "name": "Devora — Komunitas Programmer",
+  "short_name": "Devora",
+  "description": "Komunitas programmer: public room per topik, code sharing, forum diskusi, developer profile, dan kolaborasi proyek.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
   "icons": [
     {
       "src": "/icons/icon-192.png",

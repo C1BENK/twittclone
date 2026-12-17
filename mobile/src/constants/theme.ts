@@ -1,15 +1,15 @@
 export const colors = {
-  background: "#000000",
-  surface: "#0a0a0a",
-  surfaceElevated: "#16181c",
-  border: "#2f3336",
-  borderLight: "#1f2326",
-  text: "#e7e9ea",
-  textSecondary: "#71767b",
-  textMuted: "#536471",
-  blue: "#1d9bf0",
-  bluePressed: "#1a8cd8",
-  blueSoft: "#0a171f",
+  background: "#0b0d12",
+  surface: "#10131a",
+  surfaceElevated: "#171b24",
+  border: "#262b36",
+  borderLight: "#1a1f29",
+  text: "#e8eaf0",
+  textSecondary: "#8a93a6",
+  textMuted: "#5d6678",
+  blue: "#7c5cff",
+  bluePressed: "#6a4be0",
+  blueSoft: "#1b1638",
   like: "#f91880",
   likeSoft: "#200914",
   repost: "#00ba7c",
@@ -18,6 +18,9 @@ export const colors = {
   white: "#ffffff",
   black: "#000000",
   overlay: "rgba(91, 112, 131, 0.4)",
+  codeBg: "#0d1117",
+  codeBorder: "#30363d",
+  codeText: "#e6edf3",
 } as const;
 
 export const spacing = {
@@ -46,10 +49,10 @@ export const typography = {
 } as const;
 
 export const avatarColors = [
+  "#7c5cff",
   "#1d9bf0",
-  "#7856ff",
   "#00ba7c",
   "#f91880",
+  "#ff7a45",
   "#ffd400",
-  "#ff7a00",
 ] as const;

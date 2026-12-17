@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import XLogo from "../../components/XLogo";
+import DevoraLogo from "../../components/DevoraLogo";
 import { colors, radii } from "../../constants/theme";
 import { useSocialAuth } from "../../../hooks/useSocialAuth";
 
@@ -26,7 +26,7 @@ export default function AuthScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.logoRow}>
-          <XLogo size={34} />
+          <DevoraLogo size={38} />
         </View>
 
         <View style={styles.hero}>
@@ -42,8 +42,8 @@ export default function AuthScreen() {
             />
           </View>
 
-          <Text style={styles.headline}>Happening now</Text>
-          <Text style={styles.subhead}>Join today.</Text>
+          <Text style={styles.headline}>Devora</Text>
+          <Text style={styles.subhead}>Komunitas programmer untuk belajar, berbagi kode, dan berkolaborasi.</Text>
         </View>
 
         <View style={styles.actions}>
@@ -104,8 +104,8 @@ export default function AuthScreen() {
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            <Text style={styles.footerMuted}>New to X? </Text>
-            Sign up with Google or Apple to get started.
+            <Text style={styles.footerMuted}>Baru di Devora? </Text>
+            Daftar dengan Google atau Apple untuk mulai.
           </Text>
           <Pressable
             onPress={openPoweredBy}

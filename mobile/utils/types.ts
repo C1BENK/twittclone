@@ -9,6 +9,11 @@ export type User = {
   bannerImage: string;
   bio: string;
   location: string;
+  headline?: string;
+  skills?: string[];
+  githubUrl?: string;
+  websiteUrl?: string;
+  openToCollaborate?: boolean;
   verified: boolean;
   founder?: boolean;
   isPrivate?: boolean;
@@ -72,3 +77,85 @@ export type CommentsResponse = PaginatedResponse<Comment, "comments">;
 export type NotificationsResponse = PaginatedResponse<Notification, "notifications"> & {
   unreadCount: number;
 };
+
+export type Room = {
+  _id: string;
+  name: string;
+  slug: string;
+  description: string;
+  topic: string;
+  accent: string;
+  icon?: string;
+  createdBy?: User | string | null;
+  isDefault: boolean;
+  messagesCount: number;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+export type RoomMessage = {
+  _id: string;
+  room: string;
+  user: User;
+  content: string;
+  code: string;
+  language: string;
+  createdAt: string;
+};
+
+export type Snippet = {
+  _id: string;
+  title: string;
+  description: string;
+  language: string;
+  code: string;
+  tags: string[];
+  user: User;
+  likesCount: number;
+  isLiked: boolean;
+  createdAt: string;
+};
+
+export type Thread = {
+  _id: string;
+  title: string;
+  body: string;
+  category: string;
+  tags: string[];
+  user: User;
+  likesCount: number;
+  repliesCount: number;
+  viewsCount: number;
+  isSolved: boolean;
+  isLiked: boolean;
+  createdAt: string;
+};
+
+export type ThreadReply = {
+  _id: string;
+  thread: string;
+  body: string;
+  user: User;
+  createdAt: string;
+};
+
+export type Collab = {
+  _id: string;
+  title: string;
+  description: string;
+  rolesNeeded: string[];
+  skills: string[];
+  projectUrl: string;
+  status: "open" | "closed";
+  user: User;
+  interestedCount: number;
+  isInterested: boolean;
+  createdAt: string;
+};
+
+export type RoomsResponse = { rooms: Room[] };
+export type RoomMessagesResponse = PaginatedResponse<RoomMessage, "messages">;
+export type SnippetsResponse = PaginatedResponse<Snippet, "snippets">;
+export type ThreadsResponse = PaginatedResponse<Thread, "threads">;
+export type RepliesResponse = PaginatedResponse<ThreadReply, "replies">;
+export type CollabsResponse = PaginatedResponse<Collab, "collabs">;

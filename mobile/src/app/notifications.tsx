@@ -11,11 +11,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import EmptyState from "../../components/EmptyState";
-import NotificationItem from "../../components/NotificationItem";
-import { colors } from "../../constants/theme";
-import { useFollowRequestActions } from "../../../hooks/useFollow";
-import { useNotifications } from "../../../hooks/useNotification";
+import EmptyState from "../components/EmptyState";
+import NotificationItem from "../components/NotificationItem";
+import { colors } from "../constants/theme";
+import { useFollowRequestActions } from "../../hooks/useFollow";
+import { useNotifications } from "../../hooks/useNotification";
 
 export default function NotificationsScreen() {
   const router = useRouter();

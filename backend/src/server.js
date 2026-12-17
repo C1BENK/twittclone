@@ -9,9 +9,13 @@ import { connectDB, disconnectDB } from "./config/db.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
 import { apiLimiter } from "./middleware/rateLimit.middleware.js";
 import adminRoutes from "./routes/admin.route.js";
+import collabRoutes from "./routes/collab.route.js";
 import commentRoutes from "./routes/comment.route.js";
+import forumRoutes from "./routes/forum.route.js";
 import notificationRoutes from "./routes/notification.route.js";
 import postRoutes from "./routes/post.route.js";
+import roomRoutes from "./routes/room.route.js";
+import snippetRoutes from "./routes/snippet.route.js";
 import userRoutes from "./routes/user.route.js";
 
 validateEnv();
@@ -42,7 +46,7 @@ if (ENV.CLERK_SECRET_KEY || ENV.CLERK_PUBLISHABLE_KEY) {
   app.use(clerkMiddleware());
 }
 
-app.get("/", (_req, res) => res.json({ status: "ok", service: "x-clone-api" }));
+app.get("/", (_req, res) => res.json({ status: "ok", service: "devora-api" }));
 app.get("/api/health", (_req, res) => {
   const missingEnv = validateEnv();
 
@@ -66,6 +70,10 @@ app.use("/api/users", userRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/rooms", roomRoutes);
+app.use("/api/snippets", snippetRoutes);
+app.use("/api/forum", forumRoutes);
+app.use("/api/collab", collabRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

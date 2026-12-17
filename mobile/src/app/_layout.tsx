@@ -70,6 +70,27 @@ function RootNavigator() {
         />
         <Stack.Screen name="post/[id]" />
         <Stack.Screen name="profile/[username]" />
+        <Stack.Screen name="search" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="room/[slug]" />
+        <Stack.Screen
+          name="room-new"
+          options={{ presentation: "modal", animation: "slide_from_bottom" }}
+        />
+        <Stack.Screen name="snippet/[id]" />
+        <Stack.Screen
+          name="snippet-new"
+          options={{ presentation: "modal", animation: "slide_from_bottom" }}
+        />
+        <Stack.Screen name="forum/[id]" />
+        <Stack.Screen
+          name="forum-new"
+          options={{ presentation: "modal", animation: "slide_from_bottom" }}
+        />
+        <Stack.Screen
+          name="collab-new"
+          options={{ presentation: "modal", animation: "slide_from_bottom" }}
+        />
       </Stack.Protected>
 
       <Stack.Protected guard={!isAuthed}>

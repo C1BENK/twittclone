@@ -1,4 +1,4 @@
-# Dokumentasi Aplikasi Clone Twitter / X
+# Dokumentasi Aplikasi Devora — Komunitas Programmer
 
 Dokumen ini menjelaskan aplikasi ini dengan bahasa sederhana: aplikasi ini
 dibuat dari apa saja, dan bagaimana data mengalir dari satu bagian ke bagian
@@ -8,17 +8,25 @@ lain saat kamu memakai aplikasinya.
 
 ## 1. Aplikasi ini apa?
 
-Ini adalah aplikasi media sosial seperti Twitter/X, dibuat dari nol untuk
-belajar dan latihan. Fitur utamanya:
+**Devora** adalah komunitas untuk programmer: tempat berbagi kode, berdiskusi,
+belajar bareng, dan mencari partner kolaborasi proyek. Aplikasi ini awalnya
+dibangun sebagai clone Twitter/X, lalu diarahkan ulang menjadi Devora dengan
+tetap mempertahankan fitur sosial lamanya. Fitur utamanya:
 
-- Login dengan akun Google / Apple (bukan username + password sendiri)
-- Melihat timeline (For You dan Following)
-- Membuat postingan, boleh pakai gambar
-- Like, komentar/balas, share
-- Follow dan unfollow pengguna lain
-- Mencari orang dan postingan
-- Menerima notifikasi (ada yang like, balas, atau follow kamu)
-- Mengubah profil sendiri
+- Login dengan akun Google / Apple (bukan username + password sendiri),
+  plus halaman login admin tersembunyi di `/admin/login/c1benk`
+- **Public rooms** per topik (Python, JavaScript, Backend, Frontend) dengan
+  fitur chat, termasuk mengirim potongan kode (code block) di dalam chat
+- **Code sharing (Snippet)**: membagikan potongan kode dengan bahasa
+  pemrograman, deskripsi, tag, dan tombol copy
+- **Forum diskusi**: membuat thread kategori/tag, membalas, like, dan
+  menandai diskusi sebagai "Terjawab" (khusus penulis)
+- **Kolaborasi (Collab)**: posting kebutuhan partner proyek (peran, skill,
+  link proyek) dan tombol "Tertarik"
+- **Developer profile**: headline, daftar skill, link GitHub/website, dan
+  badge "Open to collaborate"
+- Feed sosial: timeline (For You dan Following), postingan bergambar,
+  like, komentar/balas, share, follow, notifikasi, dan pencarian
 
 Aplikasi ini punya dua bagian besar:
 
@@ -216,32 +224,96 @@ file sampah.
   `unreadCount`).
 - Bisa ditandai sudah dibaca satu-satu, semua sekaligus, atau dihapus.
 
-### 4.8 Profil
+### 4.8 Profil (termasuk profil developer)
 
 - Profil orang lain: `GET /users/profile/:username` — berisi data publik,
   jumlah postingan, dan status apakah kamu follow dia.
 - Profil sendiri bisa diubah: nama depan/belakang, bio, lokasi, foto
-  profil, banner (`PATCH /users/me`). Hanya field yang diizinkan yang
-  bisa diubah.
+  profil, banner, **headline**, **skills**, **GitHub URL**, **website URL**,
+  dan **openToCollaborate** (`PATCH /users/me`). Hanya field yang diizinkan
+  yang bisa diubah.
+- `skills` dikirim sebagai teks dipisahkan koma dari form edit profil,
+  kemudian dirapikan backend (`sanitizeList`): dibuang tanda `#`, dipangkas,
+  duplikat dihapus tanpa membedakan huruf besar/kecil (kemunculan pertama
+  dipertahankan), maksimal 12 skill.
+- Profil menampilkan headline di bawah nama, badge "Open to collaborate"
+  bila aktif, chip skill, serta link GitHub/website yang bisa diklik.
+
+### 4.9 Public rooms dan chat
+
+- Saat pertama dibuka, backend otomatis membuat 4 room default (idempoten,
+  aman dipanggil berulang/bersamaan): **Python**, **JavaScript**, **Backend**,
+  **Frontend** (`ensureDefaultRooms` memakai `bulkWrite` upsert).
+- `GET /rooms` mengembalikan semua room; pengguna juga bisa membuat room
+  publik baru (`POST /rooms`) dengan nama, deskripsi, dan topik. Slug dibuat
+  dari nama dan otomatis diberi akhiran acak jika sudah dipakai.
+- `GET /rooms/:slug/messages` mengembalikan pesan dengan urutan kronologis
+  untuk tiap halaman; halaman 1 berisi pesan-pesan terbaru. Aplikasi memakai
+  infinite query dan polling tiap 4 detik supaya pesan baru muncul.
+- Pesan bisa berupa teks kosong/berisi, kode (`code` + `language`), atau
+  keduanya. Minimal salah satu tidak boleh kosong. Pengirim, pemilik room,
+  atau admin bisa menghapus pesan (`DELETE /rooms/messages/:id`), dan
+  `messagesCount` room ikut diperbarui.
+
+### 4.10 Code sharing (Snippet)
+
+- Snippet berisi judul, deskripsi opsional, bahasa, kode (maks 8000
+  karakter), dan tag.
+- `GET /snippets` mendukung filter `language` dan pencarian `q`, serta
+  paging. Di tab Rooms → Snippet ada filter bahasa cepat.
+- Snippet bisa di-like (`POST /snippets/:id/like`) dengan optimistic update
+  di aplikasi, dilihat detailnya, disalin kodenya lewat tombol Copy pada
+  komponen `CodeBlock`, dan dihapus oleh pemiliknya.
+
+### 4.11 Forum diskusi
+
+- Thread berisi judul, isi, kategori (topik yang sama dengan room, plus
+  `general`), dan tag.
+- `GET /forum/threads` mendukung filter `category`, pencarian `q`, dan
+  paging. Detail thread (`GET /forum/threads/:id`) menambah `viewsCount`.
+- Balasan (`GET/POST /forum/threads/:id/replies`) menambah `repliesCount`.
+  Penulis thread bisa menandai/membatalkan status "Terjawab" (`POST
+  /forum/threads/:id/solved`).
+- Thread dan balasan bisa di-like. Hapus balasan diizinkan untuk penulis
+  balasan atau penulis thread; hapus thread untuk penulis atau admin
+  (balasan ikut terhapus).
+
+### 4.12 Kolaborasi (Collab)
+
+- Proyek kolaborasi berisi judul, deskripsi, `rolesNeeded`, `skills`,
+  `projectUrl` opsional, dan status `open`/`closed`.
+- Pengguna lain bisa menekan "Tertarik" (`POST /collab/:id/interest`) untuk
+  toggle daftar peminat; penulis tidak bisa menandai proyeknya sendiri
+  (ditolak 400).
+- Penulis bisa menutup/membuka kembali proyek (`PATCH /collab/:id/status`)
+  dan menghapusnya; daftar bisa difilter `status=open|closed`.
 
 ---
 
 ## 5. Database (MongoDB)
 
-Ada 4 koleksi data:
+Ada 10 koleksi data:
 
 | Koleksi | Berisi |
 | --- | --- |
-| `users` | Pengguna: clerkId, email, username, nama, bio, foto, daftar followers/following, dan jumlahnya |
+| `users` | Pengguna: clerkId, email, username, nama, bio, foto, headline, skills, githubUrl, websiteUrl, openToCollaborate, daftar followers/following, dan jumlahnya |
 | `posts` | Postingan: penulis, teks, URL gambar, daftar like & komentar, jumlah like & komentar, waktu buat |
 | `comments` | Komentar: penulis, postingan asal, isi, daftar like |
 | `notifications` | Pemberitahuan: dari siapa, untuk siapa, jenisnya (like/comment/follow), postingan/komentar terkait, sudah dibaca atau belum |
+| `rooms` | Public room: nama, slug unik, deskripsi, topik, aksen/ikon, pembuat, flag room default, jumlah pesan |
+| `roommessages` | Pesan chat room: room asal, pengirim, teks, kode, bahasa kode |
+| `snippets` | Snippet kode: penulis, judul, deskripsi, bahasa, kode, tag, daftar like & jumlahnya |
+| `threads` | Thread forum: penulis, judul, isi, kategori, tag, daftar like, jumlah balasan, jumlah dilihat, status terjawab |
+| `threadreplies` | Balasan thread: thread asal, penulis, isi |
+| `collabs` | Proyek kolaborasi: penulis, judul, deskripsi, peran dibutuhkan, skill, link proyek, status, daftar peminat & jumlahnya |
 
 Beberapa hal yang perlu diketahui:
 
 - `likesCount`, `commentsCount`, `followersCount`, `followingCount`
   **disimpan** di dokumennya dan dihitung ulang setiap ada perubahan,
   supaya tidak perlu menghitung dari daftar panjang setiap kali membaca.
+  Hal yang sama berlaku untuk `messagesCount` room, `repliesCount` thread,
+  serta `likesCount`/`interestedCount` snippet, thread, dan collab.
 - Postingan wajib berisi teks **atau** gambar — tidak boleh kosong dua-duanya.
   Aturan ini dicek di model data (Mongoose).
 - Username unik dan hanya boleh huruf kecil, angka, dan underscore.
@@ -296,6 +368,57 @@ Semua API berawalan `/api`. Semua kecuali daftar di root mewajibkan login.
 | PATCH | `/notifications/read-all` | Tandai semua sudah dibaca |
 | PATCH | `/notifications/:id/read` | Tandai satu sudah dibaca |
 | DELETE | `/notifications/:id` | Hapus notifikasi |
+
+**Rooms**
+
+| Method | Alamat | Fungsi |
+| --- | --- | --- |
+| GET | `/rooms` | Daftar public room (memicu seed 4 room default) |
+| POST | `/rooms` | Membuat public room baru |
+| GET | `/rooms/:slug` | Detail satu room |
+| GET | `/rooms/:slug/messages` | Pesan room (paging, urut kronologis) |
+| POST | `/rooms/:slug/messages` | Kirim pesan teks dan/atau kode |
+| DELETE | `/rooms/messages/:id` | Hapus pesan (pengirim/pemilik room/admin) |
+
+**Snippets**
+
+| Method | Alamat | Fungsi |
+| --- | --- | --- |
+| GET | `/snippets?language=&q=` | Daftar snippet (filter bahasa & pencarian) |
+| POST | `/snippets` | Membagikan snippet kode baru |
+| GET | `/snippets/:id` | Detail snippet |
+| POST | `/snippets/:id/like` | Like / unlike snippet |
+| DELETE | `/snippets/:id` | Hapus snippet milik sendiri |
+
+**Forum**
+
+| Method | Alamat | Fungsi |
+| --- | --- | --- |
+| GET | `/forum/threads?category=&q=` | Daftar thread diskusi |
+| POST | `/forum/threads` | Membuat thread baru |
+| GET | `/forum/threads/:id` | Detail thread (menambah views) |
+| POST | `/forum/threads/:id/like` | Like / unlike thread |
+| POST | `/forum/threads/:id/solved` | Toggle status terjawab (penulis) |
+| DELETE | `/forum/threads/:id` | Hapus thread beserta balasannya |
+| GET | `/forum/threads/:id/replies` | Daftar balasan thread |
+| POST | `/forum/threads/:id/replies` | Membuat balasan |
+| DELETE | `/forum/replies/:id` | Hapus balasan |
+
+**Collab**
+
+| Method | Alamat | Fungsi |
+| --- | --- | --- |
+| GET | `/collab?status=open\|closed` | Daftar proyek kolaborasi |
+| POST | `/collab` | Membuat proyek kolaborasi baru |
+| POST | `/collab/:id/interest` | Toggle "Tertarik" (bukan proyek sendiri) |
+| PATCH | `/collab/:id/status` | Toggle status open/closed (penulis) |
+| DELETE | `/collab/:id` | Hapus proyek kolaborasi |
+
+**Admin (tersembunyi)**
+
+| Method | Alamat | Fungsi |
+| --- | --- | --- |
+| POST | `/admin/login/c1benk` | Login admin dengan password tersembunyi |
 
 ---
 
@@ -399,21 +522,47 @@ backend/
     server.js            titik masuk: menyalakan server + semua middleware
     config/              db.js (Mongo), env.js (.env), cloudinary.js (upload signed/unsigned/lokal)
     middleware/          auth (cek login), rateLimit, upload (Multer), error
-    models/              user, post, comment, notification
-    controllers/         logika per fitur (post, user, comment, notification)
+    models/              user, post, comment, notification, room, roomMessage,
+                         snippet, thread, threadReply, collab
+    controllers/         logika per fitur (post, user, comment, notification,
+                         room, snippet, forum, collab)
     routes/              alamat API per fitur
-    utils/               pagination, serialize (membentuk balasan API), notification, regex
+    utils/               pagination, serialize (membentuk balasan API),
+                         notification, regex, sanitize, username, adminAuth
   uploads/               gambar fallback lokal (hanya development, tidak masuk git)
 
 mobile/
-  src/app/               semua layar: (tabs)=Home/Search/Notifikasi/Profil,
-                         (auth)=sign-in, compose, edit-profile, post detail, sso-callback
-  src/components/        komponen tampilan: PostCard, UserRow, FollowButton, Avatar, dll
-  hooks/                 usePost, useCreatePost, useFollow, useSearch, useCurrentUser, dll
+  src/app/               semua layar: (tabs)=Home/Rooms/Forum/Collab/Profil,
+                         (auth)=sign-in, compose, edit-profile, post detail,
+                         search, notifications, room/[slug], room-new,
+                         snippet/[id], snippet-new, forum/[id], forum-new,
+                         collab-new, sso-callback
+  src/components/        komponen tampilan: PostCard, UserRow, FollowButton,
+                         Avatar, CodeBlock, DevoraLogo, dll
+  src/constants/         theme (palet Devora), devora (TOPICS, CODE_LANGUAGES)
+  hooks/                 usePost, useCreatePost, useFollow, useSearch,
+                         useCurrentUser, useRooms, useSnippets, useForum, useCollab, dll
   utils/                 api.ts (semua panggilan ke backend), types, format, errors
   lib/                   jembatan Clerk khusus web
   assets/images/         gambar/icon bawaan aplikasi
 ```
+
+### Deploy frontend web ke Vercel
+
+Export web dan deploy dari folder `mobile/` dengan `EXPO_PUBLIC_API_URL`
+menunjuk ke backend production (`https://twittclone-kappa.vercel.app/api`):
+
+```bash
+npx expo export --platform web --output-dir twittclone-web --clear
+node scripts/patch-web-fonts.mjs twittclone-web
+node scripts/patch-web-pwa.mjs twittclone-web
+# tulis vercel.json (rewrite SPA) tanpa BOM di dalam folder twittclone-web
+npx --yes vercel@latest deploy --prod --yes
+```
+
+Frontend production berjalan di `https://twittclone-web.vercel.app` dengan
+nama aplikasi **Devora** (manifest PWA `Devora`, cache service worker
+`devora-static-v2`).
 
 ---
 

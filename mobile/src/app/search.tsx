@@ -12,15 +12,15 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import EmptyState from "../../components/EmptyState";
-import PostCard from "../../components/PostCard";
-import UserRow from "../../components/UserRow";
-import { colors } from "../../constants/theme";
-import { useCurrentUser } from "../../../hooks/useCurrentUser";
-import { useDebounce } from "../../../hooks/useDebounce";
-import { useFollow } from "../../../hooks/useFollow";
-import { useDeletePost, useLikePost } from "../../../hooks/usePost";
-import { useSearchPosts, useSearchUsers, useSuggestedUsers } from "../../../hooks/useSearch";
+import EmptyState from "../components/EmptyState";
+import PostCard from "../components/PostCard";
+import UserRow from "../components/UserRow";
+import { colors } from "../constants/theme";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { useDebounce } from "../../hooks/useDebounce";
+import { useFollow } from "../../hooks/useFollow";
+import { useDeletePost, useLikePost } from "../../hooks/usePost";
+import { useSearchPosts, useSearchUsers, useSuggestedUsers } from "../../hooks/useSearch";
 
 type SearchTab = "people" | "posts";
 
@@ -199,8 +199,8 @@ export default function SearchScreen() {
       {trimmedQuery.length === 1 ? (
         <EmptyState
           icon="search-outline"
-          title="Search X"
-          subtitle="Search for people or posts. Try a name, @username, or keyword."
+          title="Search Devora"
+          subtitle="Cari developer, topik, atau postingan. Coba nama, @username, atau kata kunci."
         />
       ) : tab === "people" || !isSearching ? (
         renderPeople()

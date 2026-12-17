@@ -5,12 +5,23 @@ import { useMemo } from "react";
 
 import { getAdminToken } from "./adminToken";
 import type {
+  Collab,
+  CollabsResponse,
   Comment,
   CommentsResponse,
   Notification,
   NotificationsResponse,
   Post,
   PostsResponse,
+  RepliesResponse,
+  Room,
+  RoomMessage,
+  RoomMessagesResponse,
+  RoomsResponse,
+  Snippet,
+  SnippetsResponse,
+  Thread,
+  ThreadsResponse,
   User,
 } from "./types";
 
@@ -235,4 +246,180 @@ export const notificationApi = {
   },
 };
 
-export type { Comment, Notification, Post, User };
+export const roomApi = {
+  getRooms: async (api: ApiClient): Promise<Room[]> => {
+    const response = await api.get<RoomsResponse>("/rooms");
+    return response.data.rooms;
+  },
+
+  getRoom: async (api: ApiClient, slug: string): Promise<Room> => {
+    const response = await api.get<{ room: Room }>(`/rooms/${encodeURIComponent(slug)}`);
+    return response.data.room;
+  },
+
+  getMessages: async (api: ApiClient, slug: string, page = 1) => {
+    const response = await api.get<RoomMessagesResponse>(
+      `/rooms/${encodeURIComponent(slug)}/messages`,
+      { params: { page } }
+    );
+    return response.data;
+  },
+
+  sendMessage: async (
+    api: ApiClient,
+    slug: string,
+    payload: { content?: string; code?: string; language?: string }
+  ): Promise<RoomMessage> => {
+    const response = await api.post<{ message: RoomMessage }>(
+      `/rooms/${encodeURIComponent(slug)}/messages`,
+      payload
+    );
+    return response.data.message;
+  },
+
+  deleteMessage: async (api: ApiClient, messageId: string) => {
+    await api.delete(`/rooms/messages/${messageId}`);
+  },
+
+  createRoom: async (
+    api: ApiClient,
+    payload: { name: string; description: string; topic: string }
+  ): Promise<Room> => {
+    const response = await api.post<{ room: Room }>("/rooms", payload);
+    return response.data.room;
+  },
+};
+
+export const snippetApi = {
+  getSnippets: async (
+    api: ApiClient,
+    params: { page?: number; language?: string; q?: string } = {}
+  ) => {
+    const response = await api.get<SnippetsResponse>("/snippets", { params });
+    return response.data;
+  },
+
+  getSnippet: async (api: ApiClient, id: string): Promise<Snippet> => {
+    const response = await api.get<{ snippet: Snippet }>(`/snippets/${id}`);
+    return response.data.snippet;
+  },
+
+  createSnippet: async (
+    api: ApiClient,
+    payload: { title: string; description: string; language: string; code: string; tags: string }
+  ): Promise<Snippet> => {
+    const response = await api.post<{ snippet: Snippet }>("/snippets", payload);
+    return response.data.snippet;
+  },
+
+  likeSnippet: async (api: ApiClient, id: string) => {
+    const response = await api.post<{ isLiked: boolean; likesCount: number }>(
+      `/snippets/${id}/like`
+    );
+    return response.data;
+  },
+
+  deleteSnippet: async (api: ApiClient, id: string) => {
+    await api.delete(`/snippets/${id}`);
+  },
+};
+
+export const forumApi = {
+  getThreads: async (
+    api: ApiClient,
+    params: { page?: number; category?: string; q?: string } = {}
+  ) => {
+    const response = await api.get<ThreadsResponse>("/forum/threads", { params });
+    return response.data;
+  },
+
+  getThread: async (api: ApiClient, id: string): Promise<Thread> => {
+    const response = await api.get<{ thread: Thread }>(`/forum/threads/${id}`);
+    return response.data.thread;
+  },
+
+  createThread: async (
+    api: ApiClient,
+    payload: { title: string; body: string; category: string; tags: string }
+  ): Promise<Thread> => {
+    const response = await api.post<{ thread: Thread }>("/forum/threads", payload);
+    return response.data.thread;
+  },
+
+  likeThread: async (api: ApiClient, id: string) => {
+    const response = await api.post<{ isLiked: boolean; likesCount: number }>(
+      `/forum/threads/${id}/like`
+    );
+    return response.data;
+  },
+
+  toggleSolved: async (api: ApiClient, id: string): Promise<Thread> => {
+    const response = await api.post<{ thread: Thread }>(`/forum/threads/${id}/solved`);
+    return response.data.thread;
+  },
+
+  deleteThread: async (api: ApiClient, id: string) => {
+    await api.delete(`/forum/threads/${id}`);
+  },
+
+  getReplies: async (api: ApiClient, threadId: string, page = 1) => {
+    const response = await api.get<RepliesResponse>(`/forum/threads/${threadId}/replies`, {
+      params: { page },
+    });
+    return response.data;
+  },
+
+  createReply: async (api: ApiClient, threadId: string, body: string) => {
+    const response = await api.post<{ reply: RepliesResponse["replies"][number] }>(
+      `/forum/threads/${threadId}/replies`,
+      { body }
+    );
+    return response.data.reply;
+  },
+
+  deleteReply: async (api: ApiClient, replyId: string) => {
+    await api.delete(`/forum/replies/${replyId}`);
+  },
+};
+
+export const collabApi = {
+  getCollabs: async (
+    api: ApiClient,
+    params: { page?: number; status?: "open" | "closed" | "all" } = {}
+  ) => {
+    const response = await api.get<CollabsResponse>("/collab", { params });
+    return response.data;
+  },
+
+  createCollab: async (
+    api: ApiClient,
+    payload: {
+      title: string;
+      description: string;
+      rolesNeeded: string;
+      skills: string;
+      projectUrl: string;
+    }
+  ): Promise<Collab> => {
+    const response = await api.post<{ collab: Collab }>("/collab", payload);
+    return response.data.collab;
+  },
+
+  toggleInterest: async (api: ApiClient, id: string) => {
+    const response = await api.post<{ isInterested: boolean; interestedCount: number }>(
+      `/collab/${id}/interest`
+    );
+    return response.data;
+  },
+
+  toggleStatus: async (api: ApiClient, id: string): Promise<Collab> => {
+    const response = await api.patch<{ collab: Collab }>(`/collab/${id}/status`);
+    return response.data.collab;
+  },
+
+  deleteCollab: async (api: ApiClient, id: string) => {
+    await api.delete(`/collab/${id}`);
+  },
+};
+
+export type { Collab, Comment, Notification, Post, Room, RoomMessage, Snippet, Thread, User };

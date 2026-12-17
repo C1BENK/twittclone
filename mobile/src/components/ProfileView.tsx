@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -45,6 +46,10 @@ const ProfileView = ({ username }: ProfileViewProps) => {
   const displayName = getDisplayName(user);
 
   const openPost = (postId: string) => router.push(`/post/${postId}`);
+  const openLink = (url?: string) => {
+    if (!url) return;
+    Linking.openURL(url).catch(() => {});
+  };
 
   const refresh = async () => {
     await Promise.all([refetchProfile(), postsState.refetch()]);
@@ -170,9 +175,27 @@ const ProfileView = ({ username }: ProfileViewProps) => {
             ) : null}
           </View>
           <Text style={styles.username}>@{user.username}</Text>
+          {user.headline ? <Text style={styles.headline}>{user.headline}</Text> : null}
         </View>
 
+        {user.openToCollaborate ? (
+          <View style={styles.collabBadge}>
+            <Ionicons name="git-network-outline" size={13} color={colors.repost} />
+            <Text style={styles.collabBadgeText}>Open to collaborate</Text>
+          </View>
+        ) : null}
+
         {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
+
+        {user.skills && user.skills.length > 0 ? (
+          <View style={styles.skillsRow}>
+            {user.skills.map((skill) => (
+              <View key={skill} style={styles.skillChip}>
+                <Text style={styles.skillText}>{skill}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.metaRow}>
           {user.location ? (
@@ -186,6 +209,37 @@ const ProfileView = ({ username }: ProfileViewProps) => {
             <Text style={styles.metaText}>Joined {formatJoinedDate(user.createdAt)}</Text>
           </View>
         </View>
+
+        {user.githubUrl || user.websiteUrl ? (
+          <View style={styles.linksRow}>
+            {user.githubUrl ? (
+              <Pressable
+                onPress={() => openLink(user.githubUrl)}
+                accessibilityRole="link"
+                accessibilityLabel="GitHub profile"
+                style={({ pressed }) => [styles.linkChip, pressed && styles.pressed]}
+              >
+                <Ionicons name="logo-github" size={15} color={colors.blue} />
+                <Text style={styles.linkText} numberOfLines={1}>
+                  {user.githubUrl.replace(/^https?:\/\/(www\.)?github\.com\//i, "@")}
+                </Text>
+              </Pressable>
+            ) : null}
+            {user.websiteUrl ? (
+              <Pressable
+                onPress={() => openLink(user.websiteUrl)}
+                accessibilityRole="link"
+                accessibilityLabel="Portfolio website"
+                style={({ pressed }) => [styles.linkChip, pressed && styles.pressed]}
+              >
+                <Ionicons name="link-outline" size={15} color={colors.blue} />
+                <Text style={styles.linkText} numberOfLines={1}>
+                  {user.websiteUrl.replace(/^https?:\/\//i, "")}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={styles.countsRow}>
           <Text style={styles.countText}>
@@ -267,7 +321,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
 
       <ConfirmDialog
         visible={isConfirmOpen}
-        title="Log out of X?"
+        title="Log out of Devora?"
         message="You can always log back in at any time."
         confirmLabel="Log out"
         cancelLabel="Cancel"
@@ -392,6 +446,72 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 15,
     marginTop: 1,
+  },
+  headline: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "600",
+    marginTop: 4,
+  },
+  collabBadge: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(0,186,124,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(0,186,124,0.4)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginTop: 10,
+  },
+  collabBadgeText: {
+    color: colors.repost,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  skillsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 10,
+  },
+  skillChip: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  skillText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "600",
+    fontFamily: "monospace",
+  },
+  linksRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 10,
+  },
+  linkChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: colors.blueSoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    maxWidth: "100%",
+  },
+  linkText: {
+    color: colors.blue,
+    fontSize: 13,
+    fontWeight: "600",
+    flexShrink: 1,
   },
   bio: {
     color: colors.text,

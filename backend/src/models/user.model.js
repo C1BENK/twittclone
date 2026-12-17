@@ -56,6 +56,30 @@ const userSchema = new mongoose.Schema(
       default: "",
       maxLength: 30,
     },
+    // Developer profile fields (Devora).
+    headline: {
+      type: String,
+      default: "",
+      maxLength: 80,
+    },
+    skills: {
+      type: [String],
+      default: [],
+    },
+    githubUrl: {
+      type: String,
+      default: "",
+      maxLength: 120,
+    },
+    websiteUrl: {
+      type: String,
+      default: "",
+      maxLength: 120,
+    },
+    openToCollaborate: {
+      type: Boolean,
+      default: false,
+    },
     verified: {
       type: Boolean,
       default: false,

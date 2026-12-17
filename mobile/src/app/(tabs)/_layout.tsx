@@ -3,19 +3,16 @@ import { Tabs } from "expo-router";
 import { StyleSheet } from "react-native";
 
 import { colors } from "../../constants/theme";
-import { useNotifications } from "../../../hooks/useNotification";
 
-const iconSize = 25;
+const iconSize = 24;
 
 export default function TabsLayout() {
-  const { unreadCount } = useNotifications();
-
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
-        tabBarActiveTintColor: colors.text,
+        tabBarActiveTintColor: colors.blue,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
           backgroundColor: colors.background,
@@ -38,32 +35,38 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="search"
+        name="rooms"
         options={{
-          title: "Search",
+          title: "Rooms",
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? "search" : "search-outline"} size={iconSize} color={color as string} />
+            <Ionicons
+              name={focused ? "chatbubbles" : "chatbubbles-outline"}
+              size={iconSize}
+              color={color as string}
+            />
           ),
         }}
       />
       <Tabs.Screen
-        name="notifications"
+        name="forum"
         options={{
-          title: "Notifications",
-          tabBarBadge:
-            unreadCount > 0 ? (unreadCount > 99 ? "99+" : unreadCount) : undefined,
-          tabBarBadgeStyle: {
-            backgroundColor: colors.blue,
-            color: colors.white,
-            fontSize: 10,
-            fontWeight: "700",
-            minWidth: 16,
-            height: 16,
-            lineHeight: 16,
-          },
+          title: "Forum",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name={focused ? "notifications" : "notifications-outline"}
+              name={focused ? "newspaper" : "newspaper-outline"}
+              size={iconSize}
+              color={color as string}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="collab"
+        options={{
+          title: "Collab",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? "git-network" : "git-network-outline"}
               size={iconSize}
               color={color as string}
             />

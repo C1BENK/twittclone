@@ -13,11 +13,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Avatar from "../../components/Avatar";
+import DevoraLogo from "../../components/DevoraLogo";
 import EmptyState from "../../components/EmptyState";
 import PostCard from "../../components/PostCard";
-import XLogo from "../../components/XLogo";
 import { colors } from "../../constants/theme";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
+import { useNotifications } from "../../../hooks/useNotification";
 import { usePosts } from "../../../hooks/usePost";
 
 type Feed = "for-you" | "following";
@@ -26,6 +27,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { currentUser } = useCurrentUser();
+  const { unreadCount } = useNotifications();
   const [feed, setFeed] = useState<Feed>("for-you");
   const {
     posts,
@@ -81,8 +83,8 @@ export default function HomeScreen() {
     return (
       <EmptyState
         icon="sparkles-outline"
-        title="Welcome to your timeline"
-        subtitle="When people post, their posts will show up here."
+        title="Selamat datang di Devora"
+        subtitle="Bagikan progres coding-mu, lalu ikut diskusi di Rooms dan Forum."
       />
     );
   };
@@ -91,16 +93,32 @@ export default function HomeScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
         <Avatar user={currentUser} size={32} onPress={() => router.push("/profile")} />
-        <XLogo size={26} />
-        <Pressable
-          onPress={() => router.push("/search")}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Search"
-          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-        >
-          <Ionicons name="search-outline" size={22} color={colors.text} />
-        </Pressable>
+        <DevoraLogo size={28} />
+        <View style={styles.topBarActions}>
+          <Pressable
+            onPress={() => router.push("/search")}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          >
+            <Ionicons name="search-outline" size={22} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/notifications")}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          >
+            <Ionicons name="notifications-outline" size={22} color={colors.text} />
+            {unreadCount > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.feedTabs}>
@@ -178,6 +196,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
+  },
+  topBarActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  badge: {
+    position: "absolute",
+    top: 2,
+    right: 2,
+    minWidth: 15,
+    height: 15,
+    borderRadius: 999,
+    backgroundColor: colors.blue,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  badgeText: {
+    color: colors.white,
+    fontSize: 9,
+    fontWeight: "800",
   },
   iconButton: {
     width: 36,
