@@ -557,12 +557,16 @@ npx expo export --platform web --output-dir twittclone-web --clear
 node scripts/patch-web-fonts.mjs twittclone-web
 node scripts/patch-web-pwa.mjs twittclone-web
 # tulis vercel.json (rewrite SPA) tanpa BOM di dalam folder twittclone-web
+# link folder deploy ke project Vercel "devora" agar tidak salah project
+npx --yes vercel@latest link --project devora --yes
 npx --yes vercel@latest deploy --prod --yes
 ```
 
-Frontend production berjalan di `https://twittclone-web.vercel.app` dengan
-nama aplikasi **Devora** (manifest PWA `Devora`, cache service worker
-`devora-static-v2`).
+Frontend production berjalan di `https://twittclone-web.vercel.app`
+(project Vercel: `devora`) dengan nama aplikasi **Devora** (manifest PWA
+`Devora`, cache service worker `devora-static-v2`). Backend production
+berjalan di `https://twittclone-kappa.vercel.app/api` (project Vercel:
+`devora-api`, auto-deploy dari repo GitHub).
 
 ---
 
