@@ -357,7 +357,11 @@ export default function ThreadDetailScreen() {
           setConfirmDeleteThread(false);
           try {
             await threadActions.deleteThread();
-            router.back();
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/forum");
+            }
           } catch {
             // The hook shows the error.
           }

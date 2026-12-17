@@ -150,7 +150,11 @@ export default function SnippetDetailScreen() {
           setConfirmDelete(false);
           try {
             await snippetActions.deleteSnippet();
-            router.back();
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/rooms");
+            }
           } catch {
             // The hook shows the error.
           }

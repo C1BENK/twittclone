@@ -27,6 +27,14 @@ export default function NewRoomScreen() {
   const [description, setDescription] = useState("");
   const [topic, setTopic] = useState("general");
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/rooms");
+    }
+  };
+
   const handleCreate = async () => {
     if (name.trim().length < 3) {
       showAlert("Nama room terlalu pendek", "Nama room minimal 3 karakter.");
@@ -53,7 +61,7 @@ export default function NewRoomScreen() {
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel="Close"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}

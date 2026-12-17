@@ -33,6 +33,14 @@ export default function NewCollabScreen() {
     description.trim().length >= 5 &&
     !createCollab.isPending;
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/collab");
+    }
+  };
+
   const handleSubmit = async () => {
     if (title.trim().length < 3) {
       showAlert("Judul terlalu pendek", "Judul proyek minimal 3 karakter.");
@@ -52,7 +60,7 @@ export default function NewCollabScreen() {
         skills: skills.trim(),
         projectUrl: projectUrl.trim(),
       });
-      router.back();
+      goBack();
     } catch {
       // The hook already shows the error alert.
     }
@@ -66,7 +74,7 @@ export default function NewCollabScreen() {
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel="Close"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}

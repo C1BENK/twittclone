@@ -28,6 +28,14 @@ export default function NewThreadScreen() {
   const [category, setCategory] = useState("general");
   const [tags, setTags] = useState("");
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/forum");
+    }
+  };
+
   const canSubmit =
     title.trim().length >= 5 && body.trim().length >= 5 && !createThread.isPending;
 
@@ -63,7 +71,7 @@ export default function NewThreadScreen() {
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel="Close"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}

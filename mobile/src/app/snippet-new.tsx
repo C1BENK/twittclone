@@ -31,6 +31,14 @@ export default function NewSnippetScreen() {
 
   const canSubmit = title.trim().length >= 3 && code.trim().length > 0 && !createSnippet.isPending;
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/rooms");
+    }
+  };
+
   const handleSubmit = async () => {
     if (title.trim().length < 3) {
       showAlert("Judul terlalu pendek", "Judul snippet minimal 3 karakter.");
@@ -50,7 +58,7 @@ export default function NewSnippetScreen() {
         code: code.trim(),
         tags,
       });
-      router.back();
+      goBack();
     } catch {
       // The hook surfaces the error.
     }
@@ -64,7 +72,7 @@ export default function NewSnippetScreen() {
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel="Close"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
