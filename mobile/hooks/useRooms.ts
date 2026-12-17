@@ -60,6 +60,7 @@ export const useRoomMessages = (slug?: string) => {
       roomApi.sendMessage(api, slug as string, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ["room", slug] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
     },
     onError: (error) => {
@@ -71,6 +72,7 @@ export const useRoomMessages = (slug?: string) => {
     mutationFn: (messageId: string) => roomApi.deleteMessage(api, messageId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ["room", slug] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
     },
     onError: (error) => {
