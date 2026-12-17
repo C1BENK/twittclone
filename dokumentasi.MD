@@ -562,11 +562,12 @@ npx --yes vercel@latest link --project devora --yes
 npx --yes vercel@latest deploy --prod --yes
 ```
 
-Frontend production berjalan di `https://twittclone-web.vercel.app`
-(project Vercel: `devora`) dengan nama aplikasi **Devora** (manifest PWA
-`Devora`, cache service worker `devora-static-v2`). Backend production
-berjalan di `https://twittclone-kappa.vercel.app/api` (project Vercel:
-`devora-api`, auto-deploy dari repo GitHub).
+Frontend production berjalan di `https://devoraa-app.vercel.app`
+(project Vercel: `devora`; alias lama `https://twittclone-web.vercel.app`
+masih aktif). Domain `devoraa.vercel.app` sudah dipakai project Vercel
+orang lain sehingga tidak bisa diklaim. Backend production berjalan di
+`https://twittclone-kappa.vercel.app/api` (project Vercel: `devora-api`,
+auto-deploy dari repo GitHub).
 
 ---
 
