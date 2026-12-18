@@ -33,7 +33,7 @@ if (html.includes('rel="manifest"')) {
 
 const headInsert = [
   '<link rel="manifest" href="/manifest.webmanifest" />',
-  '<meta name="theme-color" content="#0b0d12" />',
+  '<meta name="theme-color" content="#000000" />',
   '<meta name="mobile-web-app-capable" content="yes" />',
   '<meta name="apple-mobile-web-app-capable" content="yes" />',
   '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',

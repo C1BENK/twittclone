@@ -15,6 +15,7 @@ import {
 } from "react-native";
 
 import Avatar from "../components/Avatar";
+import ConfirmDialog from "../components/ConfirmDialog";
 import EmptyState from "../components/EmptyState";
 import ScreenHeader from "../components/ScreenHeader";
 import { colors, radii } from "../constants/theme";
@@ -67,6 +68,7 @@ export default function ContributeScreen() {
   const [formCategory, setFormCategory] = useState<ContributionCategory>("ui");
   const [formError, setFormError] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Contribution | null>(null);
 
   const canSubmit =
     title.trim().length >= MIN_TITLE && body.trim().length >= MIN_BODY && !isCreating;
@@ -130,7 +132,7 @@ export default function ContributeScreen() {
           <Text style={styles.timeText}>{formatRelativeTime(item.createdAt)}</Text>
           {isOwn ? (
             <Pressable
-              onPress={() => deleteContribution(item._id)}
+              onPress={() => setPendingDelete(item)}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={`Hapus ide ${item.title}`}
@@ -397,6 +399,20 @@ export default function ContributeScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={Boolean(pendingDelete)}
+        title="Hapus ide?"
+        message="Ide ini akan dihapus permanen dari papan ide."
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        destructive
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) deleteContribution(pendingDelete._id);
+          setPendingDelete(null);
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }

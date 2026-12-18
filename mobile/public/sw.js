@@ -1,4 +1,4 @@
-const STATIC_CACHE = "devora-static-v2";
+const STATIC_CACHE = "devora-static-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

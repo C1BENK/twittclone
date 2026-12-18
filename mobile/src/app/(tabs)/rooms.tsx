@@ -45,7 +45,7 @@ export default function RoomsScreen() {
       <Pressable
         onPress={() => router.push(`/room/${item.slug}`)}
         accessibilityRole="button"
-        accessibilityLabel={`Open room ${item.name}`}
+        accessibilityLabel={`Buka room ${item.name}`}
         style={({ pressed }) => [styles.roomCard, pressed && styles.pressed]}
       >
         <View style={[styles.roomIcon, { backgroundColor: `${meta.color}1f`, borderColor: `${meta.color}44` }]}>
@@ -85,7 +85,7 @@ export default function RoomsScreen() {
         <Pressable
           onPress={() => router.push(`/snippet/${item._id}`)}
           accessibilityRole="button"
-          accessibilityLabel={`Open snippet ${item.title}`}
+          accessibilityLabel={`Buka snippet ${item.title}`}
           style={({ pressed }) => [styles.snippetMain, pressed && styles.pressed]}
         >
           <View style={styles.snippetHeader}>
@@ -120,7 +120,7 @@ export default function RoomsScreen() {
           <Pressable
             onPress={() => router.push(`/profile/${item.user.username}`)}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${item.user.username}`}
+            accessibilityLabel={`Buka profil ${item.user.username}`}
             style={styles.authorRow}
           >
             <Avatar user={item.user} size={24} />

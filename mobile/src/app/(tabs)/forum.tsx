@@ -50,7 +50,7 @@ export default function ForumScreen() {
         <Pressable
           onPress={() => router.push(`/forum/${item._id}`)}
           accessibilityRole="button"
-          accessibilityLabel={`Open discussion ${item.title}`}
+          accessibilityLabel={`Buka diskusi ${item.title}`}
           style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
         >
           <View style={styles.cardTop}>
