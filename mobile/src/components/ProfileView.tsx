@@ -256,16 +256,16 @@ const ProfileView = ({ username }: ProfileViewProps) => {
           <Pressable
             onPress={() => router.push("/contribute")}
             accessibilityRole="button"
-            accessibilityLabel="Buka papan ide dan kontribusi"
+            accessibilityLabel="Buka panduan kontribusi UI"
             style={({ pressed }) => [styles.contributeLink, pressed && styles.pressed]}
           >
             <View style={styles.contributeIcon}>
-              <Ionicons name="bulb-outline" size={18} color={colors.text} />
+              <Ionicons name="logo-github" size={18} color={colors.text} />
             </View>
             <View style={styles.contributeCopy}>
-              <Text style={styles.contributeTitle}>Papan ide dan kontribusi</Text>
+              <Text style={styles.contributeTitle}>Kontribusi UI</Text>
               <Text style={styles.contributeSubtitle}>
-                Usul perubahan UI, fitur web, atau kirim kode lewat GitHub
+                Edit tampilan di VS Code lalu kirim pull request
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />

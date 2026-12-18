@@ -9,8 +9,6 @@ import type {
   CollabsResponse,
   Comment,
   CommentsResponse,
-  Contribution,
-  ContributionsResponse,
   Notification,
   NotificationsResponse,
   Post,
@@ -424,42 +422,9 @@ export const collabApi = {
   },
 };
 
-export const contributionApi = {
-  getContributions: async (
-    api: ApiClient,
-    params: { page?: number; category?: string } = {}
-  ) => {
-    const response = await api.get<ContributionsResponse>("/contributions", { params });
-    return response.data;
-  },
-
-  createContribution: async (
-    api: ApiClient,
-    payload: { title: string; body: string; category: string }
-  ): Promise<Contribution> => {
-    const response = await api.post<{ contribution: Contribution }>(
-      "/contributions",
-      payload
-    );
-    return response.data.contribution;
-  },
-
-  toggleVote: async (api: ApiClient, id: string) => {
-    const response = await api.post<{ isVoted: boolean; votesCount: number }>(
-      `/contributions/${id}/vote`
-    );
-    return response.data;
-  },
-
-  deleteContribution: async (api: ApiClient, id: string) => {
-    await api.delete(`/contributions/${id}`);
-  },
-};
-
 export type {
   Collab,
   Comment,
-  Contribution,
   Notification,
   Post,
   Room,

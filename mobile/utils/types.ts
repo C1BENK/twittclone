@@ -98,22 +98,6 @@ export type Notification = {
   createdAt: string;
 };
 
-export type ContributionCategory = "ui" | "fitur" | "bug" | "lainnya";
-
-export type Contribution = {
-  _id: string;
-  title: string;
-  body: string;
-  category: ContributionCategory;
-  user: User;
-  votesCount: number;
-  isVoted: boolean;
-  createdAt: string;
-  updatedAt?: string;
-};
-
-export type ContributionsResponse = PaginatedResponse<Contribution, "contributions">;
-
 export type Pagination = {
   page: number;
   limit: number;

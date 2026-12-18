@@ -1,419 +1,406 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import * as Clipboard from "expo-clipboard";
+import { useEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
-import Avatar from "../components/Avatar";
-import ConfirmDialog from "../components/ConfirmDialog";
-import EmptyState from "../components/EmptyState";
 import ScreenHeader from "../components/ScreenHeader";
 import { colors, radii } from "../constants/theme";
-import { useContributions } from "../../hooks/useContributions";
-import { useCurrentUser } from "../../hooks/useCurrentUser";
-import { formatRelativeTime } from "../../utils/format";
-import type { Contribution, ContributionCategory } from "../../utils/types";
+import { showAlert } from "../../utils/alert";
 
-const CATEGORIES: { value: ContributionCategory | "all"; label: string }[] = [
-  { value: "all", label: "Semua" },
-  { value: "ui", label: "UI" },
-  { value: "fitur", label: "Fitur" },
-  { value: "bug", label: "Bug" },
-  { value: "lainnya", label: "Lainnya" },
+const REPO_URL = "https://github.com/C1BENK/twittclone";
+const WEB_EDITOR_URL = "https://github.dev/C1BENK/twittclone";
+const CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;
+const ISSUES_URL = `${REPO_URL}/issues`;
+const PULLS_URL = `${REPO_URL}/pulls`;
+const COMPARE_URL = `${REPO_URL}/compare`;
+
+const MONO_FONT = Platform.select({
+  ios: "Menlo",
+  android: "monospace",
+  default: "monospace",
+});
+
+type StepLink = {
+  label: string;
+  url: string;
+};
+
+type Step = {
+  title: string;
+  detail: string;
+  command?: string;
+  links?: StepLink[];
+};
+
+const STEPS: Step[] = [
+  {
+    title: "Fork repo di GitHub",
+    detail:
+      "Buka repo publik Devora lalu klik Fork di kanan atas. Semua perubahan kamu dikerjakan di repo hasil fork.",
+    links: [{ label: "Buka repo", url: REPO_URL }],
+  },
+  {
+    title: "Clone hasil fork",
+    detail: "Ganti USERNAME dengan nama akun GitHub kamu.",
+    command: "git clone https://github.com/USERNAME/twittclone.git",
+  },
+  {
+    title: "Buat branch baru",
+    detail: "Satu perubahan UI satu branch, biar pull request gampang direview.",
+    command: "git checkout -b ui/nama-perubahan",
+  },
+  {
+    title: "Jalankan versi web",
+    detail:
+      "Butuh Node.js 20 atau lebih baru. Isi mobile/.env dengan EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY dulu sebelum menjalankan perintah ini.",
+    command: "cd mobile && npm install && npx expo start --web",
+  },
+  {
+    title: "Edit UI di VS Code",
+    detail:
+      "Buka folder proyek di VS Code, atau tekan Edit di VS Code di atas untuk memakai VS Code di browser. File UI yang sering diubah ada di daftar bawah.",
+  },
+  {
+    title: "Cek lalu kirim pull request",
+    detail:
+      "Pastikan cek tipe dan lint lolos, commit perubahan, lalu push branch dari hasil fork kamu.",
+    command: "git push origin ui/nama-perubahan",
+    links: [
+      { label: "Buat pull request", url: COMPARE_URL },
+      { label: "Daftar PR", url: PULLS_URL },
+    ],
+  },
 ];
 
-const FORM_CATEGORIES = CATEGORIES.filter((item) => item.value !== "all") as {
-  value: ContributionCategory;
+type UiFile = {
   label: string;
-}[];
+  path: string;
+  note: string;
+};
 
-const GITHUB_REPO_URL = "https://github.com/C1BENK/twittclone";
-const MIN_TITLE = 5;
-const MIN_BODY = 10;
+const UI_FILES: UiFile[] = [
+  {
+    label: "Tema hitam",
+    path: "mobile/src/constants/theme.ts",
+    note: "Warna, radius, dan token jarak",
+  },
+  {
+    label: "Ikon teknologi",
+    path: "mobile/src/constants/tech.ts",
+    note: "Ikon Python, JavaScript, React, dan lainnya",
+  },
+  {
+    label: "Kartu postingan",
+    path: "mobile/src/components/PostCard.tsx",
+    note: "Tampilan postingan di feed",
+  },
+  {
+    label: "Halaman profil",
+    path: "mobile/src/components/ProfileView.tsx",
+    note: "Header profil, skill, dan tab",
+  },
+  {
+    label: "Navigasi bawah",
+    path: "mobile/src/app/(tabs)/_layout.tsx",
+    note: "Tab Beranda sampai Profil",
+  },
+  {
+    label: "Beranda",
+    path: "mobile/src/app/(tabs)/index.tsx",
+    note: "Header feed, tab, dan tombol tulis",
+  },
+  {
+    label: "Chat room",
+    path: "mobile/src/app/room/[slug].tsx",
+    note: "Pesan, balasan, dan editor kode",
+  },
+];
 
-const categoryLabel = (category: ContributionCategory) =>
-  CATEGORIES.find((item) => item.value === category)?.label ?? "Lainnya";
+const CHECKLIST = [
+  "Halaman sudah dicek di layar HP dan web.",
+  "npx tsc --noEmit dan npx expo lint lolos.",
+  "Screenshot sebelum dan sesudah dilampirkan di deskripsi PR.",
+  "Tema tetap hitam dan ikon teknologi tetap ikon asli, bukan emoji.",
+  "Tidak ada tombol mati atau teks contoh yang tertinggal.",
+];
+
+const OTHER_LINKS: {
+  label: string;
+  url: string;
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
+}[] = [
+  {
+    label: "Panduan lengkap di CONTRIBUTING.md",
+    url: CONTRIBUTING_URL,
+    icon: "book-open-page-variant-outline",
+  },
+  {
+    label: "Laporkan bug UI",
+    url: ISSUES_URL,
+    icon: "bug-outline",
+  },
+  {
+    label: "Pull request yang masuk",
+    url: PULLS_URL,
+    icon: "source-pull",
+  },
+];
+
+const repoFileUrl = (path: string) =>
+  `${REPO_URL}/blob/main/${path.split("/").map(encodeURIComponent).join("/")}`;
 
 export default function ContributeScreen() {
-  const router = useRouter();
-  const { currentUser } = useCurrentUser();
-  const [category, setCategory] = useState<ContributionCategory | "all">("all");
-  const {
-    contributions,
-    isLoading,
-    isRefetching,
-    isFetchingNextPage,
-    hasNextPage,
-    error,
-    refetch,
-    fetchNextPage,
-    toggleVote,
-    createContributionAsync,
-    isCreating,
-    deleteContribution,
-  } = useContributions(category);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [formCategory, setFormCategory] = useState<ContributionCategory>("ui");
-  const [formError, setFormError] = useState("");
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<Contribution | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    []
+  );
 
-  const canSubmit =
-    title.trim().length >= MIN_TITLE && body.trim().length >= MIN_BODY && !isCreating;
-
-  const resetForm = () => {
-    setTitle("");
-    setBody("");
-    setFormCategory("ui");
-    setFormError("");
-  };
-
-  const handleSubmit = async () => {
-    const cleanTitle = title.trim();
-    const cleanBody = body.trim();
-
-    if (cleanTitle.length < MIN_TITLE) {
-      setFormError(`Judul minimal ${MIN_TITLE} karakter.`);
-      return;
-    }
-
-    if (cleanBody.length < MIN_BODY) {
-      setFormError(`Penjelasan minimal ${MIN_BODY} karakter.`);
-      return;
-    }
-
-    setFormError("");
-
+  const openUrl = async (url: string) => {
     try {
-      await createContributionAsync({
-        title: cleanTitle,
-        body: cleanBody,
-        category: formCategory,
-      });
-      resetForm();
-      setIsFormOpen(false);
-      if (category !== "all" && category !== formCategory) {
-        setCategory("all");
-      }
+      await Linking.openURL(url);
     } catch {
-      // The hook shows the server error; keep the draft for another try.
+      showAlert("Tautan gagal dibuka", `Salin alamat ini ke browser: ${url}`);
     }
   };
 
-  const openProfile = (username: string) => {
-    if (username === currentUser?.username) {
-      router.push("/profile");
-      return;
+  const copyCommand = async (key: string, command: string) => {
+    try {
+      const copied = await Clipboard.setStringAsync(command);
+      if (!copied) throw new Error("clipboard rejected");
+
+      setCopiedKey(key);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopiedKey(null), 1800);
+    } catch {
+      showAlert("Perintah gagal disalin", "Pilih teks perintah lalu salin manual.");
     }
-    router.push(`/profile/${username}`);
-  };
-
-  const renderContribution = (item: Contribution) => {
-    const isOwn = item.user._id === currentUser?._id;
-
-    return (
-      <View key={item._id} style={styles.card}>
-        <View style={styles.cardTop}>
-          <View style={styles.categoryBadge}>
-            <Text style={styles.categoryBadgeText}>{categoryLabel(item.category)}</Text>
-          </View>
-          <Text style={styles.timeText}>{formatRelativeTime(item.createdAt)}</Text>
-          {isOwn ? (
-            <Pressable
-              onPress={() => setPendingDelete(item)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={`Hapus ide ${item.title}`}
-              style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
-            >
-              <MaterialCommunityIcons name="trash-can-outline" size={15} color={colors.textMuted} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        <Text style={styles.cardTitle}>{item.title}</Text>
-        <Text style={styles.cardBody}>{item.body}</Text>
-
-        <View style={styles.cardFooter}>
-          <Pressable
-            onPress={() => openProfile(item.user.username)}
-            accessibilityRole="button"
-            accessibilityLabel={`Buka profil ${item.user.username}`}
-            style={styles.authorRow}
-          >
-            <Avatar user={item.user} size={24} />
-            <Text style={styles.authorName} numberOfLines={1}>
-              @{item.user.username}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => toggleVote(item._id)}
-            accessibilityRole="button"
-            accessibilityLabel={
-              item.isVoted ? `Batalkan dukungan untuk ${item.title}` : `Dukung ide ${item.title}`
-            }
-            accessibilityState={{ selected: item.isVoted }}
-            style={({ pressed }) => [
-              styles.voteButton,
-              item.isVoted && styles.voteButtonActive,
-              pressed && styles.pressed,
-            ]}
-          >
-            <MaterialCommunityIcons
-              name={item.isVoted ? "arrow-up-bold" : "arrow-up-bold-outline"}
-              size={16}
-              color={item.isVoted ? colors.onAccent : colors.textSecondary}
-            />
-            <Text style={[styles.voteText, item.isVoted && styles.voteTextActive]}>
-              {item.votesCount}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    );
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <View style={styles.container}>
       <ScreenHeader
-        title="Papan ide"
-        subtitle="Usul perbaikan UI, fitur web, atau laporkan bug"
+        title="Kontribusi UI"
+        subtitle="Ganti tampilan Devora lewat pull request"
       />
 
       <ScrollView
         contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.introRow}>
-          <Pressable
-            onPress={() => setIsFormOpen((open) => !open)}
-            accessibilityRole="button"
-            accessibilityLabel={isFormOpen ? "Tutup formulir ide" : "Tulis ide baru"}
-            style={({ pressed }) => [styles.newIdeaButton, pressed && styles.pressed]}
-          >
-            <MaterialCommunityIcons
-              name={isFormOpen ? "close" : "plus"}
-              size={17}
-              color={colors.onAccent}
-            />
-            <Text style={styles.newIdeaText}>{isFormOpen ? "Batal" : "Tulis ide"}</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => refetch()}
-            disabled={isRefetching}
-            accessibilityRole="button"
-            accessibilityLabel="Muat ulang daftar ide"
-            style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}
-          >
-            {isRefetching ? (
-              <ActivityIndicator size="small" color={colors.textSecondary} />
-            ) : (
-              <MaterialCommunityIcons name="refresh" size={18} color={colors.textSecondary} />
-            )}
-          </Pressable>
-        </View>
-
-        {isFormOpen ? (
-          <View style={styles.formCard}>
-            <Text style={styles.formLabel}>Judul singkat</Text>
-            <TextInput
-              value={title}
-              onChangeText={(value) => {
-                setTitle(value);
-                if (formError) setFormError("");
-              }}
-              placeholder="Contoh: Tambah mode terang di halaman room"
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-              maxLength={120}
-              accessibilityLabel="Judul ide"
-            />
-
-            <Text style={styles.formLabel}>Detail</Text>
-            <TextInput
-              value={body}
-              onChangeText={(value) => {
-                setBody(value);
-                if (formError) setFormError("");
-              }}
-              placeholder="Bagian mana yang perlu diubah dan kenapa"
-              placeholderTextColor={colors.textMuted}
-              style={[styles.input, styles.textArea]}
-              multiline
-              maxLength={2000}
-              textAlignVertical="top"
-              accessibilityLabel="Detail ide"
-            />
-
-            <Text style={styles.formLabel}>Kategori</Text>
-            <View style={styles.chipRow}>
-              {FORM_CATEGORIES.map((item) => (
-                <Pressable
-                  key={item.value}
-                  onPress={() => setFormCategory(item.value)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Kategori ${item.label}`}
-                  accessibilityState={{ selected: formCategory === item.value }}
-                  style={[
-                    styles.chip,
-                    formCategory === item.value && styles.chipActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      formCategory === item.value && styles.chipTextActive,
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              ))}
+        <View style={styles.repoCard}>
+          <View style={styles.repoTop}>
+            <View style={styles.repoIcon}>
+              <MaterialCommunityIcons name="github" size={24} color={colors.text} />
             </View>
+            <View style={styles.repoCopy}>
+              <Text style={styles.repoName}>C1BENK/twittclone</Text>
+              <Text style={styles.repoMeta}>Repo publik · branch main</Text>
+            </View>
+          </View>
 
-            {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+          <Text style={styles.repoBody}>
+            Kode Devora terbuka. Edit UI di VS Code atau langsung di browser, lalu
+            kirim pull request ke branch main.
+          </Text>
+
+          <View style={styles.repoActions}>
+            <Pressable
+              onPress={() => openUrl(REPO_URL)}
+              accessibilityRole="link"
+              accessibilityLabel="Buka repo GitHub Devora"
+              style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+            >
+              <MaterialCommunityIcons name="github" size={16} color={colors.onAccent} />
+              <Text style={styles.primaryButtonText}>Buka repo</Text>
+            </Pressable>
 
             <Pressable
-              onPress={handleSubmit}
-              disabled={!canSubmit}
-              accessibilityRole="button"
-              accessibilityLabel="Kirim ide"
-              accessibilityState={{ disabled: !canSubmit }}
-              style={({ pressed }) => [
-                styles.submitButton,
-                !canSubmit && styles.submitButtonDisabled,
-                pressed && canSubmit && styles.pressed,
-              ]}
+              onPress={() => openUrl(WEB_EDITOR_URL)}
+              accessibilityRole="link"
+              accessibilityLabel="Edit repo Devora di VS Code browser"
+              style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             >
-              {isCreating ? (
-                <ActivityIndicator size="small" color={colors.onAccent} />
-              ) : (
-                <Text style={styles.submitText}>Kirim ide</Text>
-              )}
+              <MaterialCommunityIcons
+                name="open-in-new"
+                size={15}
+                color={colors.text}
+              />
+              <Text style={styles.secondaryButtonText}>Edit di VS Code</Text>
             </Pressable>
           </View>
-        ) : null}
+        </View>
 
-        <View style={styles.filterRow}>
-          {CATEGORIES.map((item) => (
+        <Text style={styles.sectionTitle}>Alur kontribusi</Text>
+
+        {STEPS.map((step, index) => {
+          const isCopied = copiedKey === step.title;
+
+          return (
+            <View key={step.title} style={styles.stepCard}>
+              <View style={styles.stepTop}>
+                <View style={styles.stepNumber}>
+                  <Text style={styles.stepNumberText}>{index + 1}</Text>
+                </View>
+                <Text style={styles.stepTitle}>{step.title}</Text>
+              </View>
+
+              <Text style={styles.stepDetail}>{step.detail}</Text>
+
+              {step.command ? (
+                <View style={styles.commandRow}>
+                  <Text style={styles.commandText} selectable>
+                    {step.command}
+                  </Text>
+                  <Pressable
+                    onPress={() => copyCommand(step.title, step.command as string)}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isCopied
+                        ? "Perintah tersalin ke clipboard"
+                        : `Salin perintah ${step.command}`
+                    }
+                    style={({ pressed }) => [
+                      styles.copyButton,
+                      isCopied && styles.copyButtonActive,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name={isCopied ? "check" : "content-copy"}
+                      size={14}
+                      color={isCopied ? colors.text : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.copyButtonText,
+                        isCopied && styles.copyButtonTextActive,
+                      ]}
+                    >
+                      {isCopied ? "Tersalin" : "Salin"}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              {step.links?.length ? (
+                <View style={styles.stepLinks}>
+                  {step.links.map((link) => (
+                    <Pressable
+                      key={link.url}
+                      onPress={() => openUrl(link.url)}
+                      accessibilityRole="link"
+                      accessibilityLabel={`${link.label} di GitHub`}
+                      style={({ pressed }) => [styles.stepLink, pressed && styles.pressed]}
+                    >
+                      <Text style={styles.stepLinkText}>{link.label}</Text>
+                      <MaterialCommunityIcons
+                        name="open-in-new"
+                        size={13}
+                        color={colors.text}
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+
+        <Text style={styles.sectionTitle}>File UI yang sering diubah</Text>
+
+        <View style={styles.fileList}>
+          {UI_FILES.map((file, index) => (
             <Pressable
-              key={item.value}
-              onPress={() => setCategory(item.value)}
-              accessibilityRole="button"
-              accessibilityLabel={`Filter ${item.label}`}
-              accessibilityState={{ selected: category === item.value }}
-              style={[styles.filterChip, category === item.value && styles.filterChipActive]}
+              key={file.path}
+              onPress={() => openUrl(repoFileUrl(file.path))}
+              accessibilityRole="link"
+              accessibilityLabel={`Buka ${file.path} di GitHub`}
+              style={({ pressed }) => [
+                styles.fileRow,
+                index < UI_FILES.length - 1 && styles.fileRowBorder,
+                pressed && styles.fileRowPressed,
+              ]}
             >
-              <Text
-                style={[
-                  styles.filterChipText,
-                  category === item.value && styles.filterChipTextActive,
-                ]}
-              >
-                {item.label}
-              </Text>
+              <View style={styles.fileIcon}>
+                <MaterialCommunityIcons
+                  name="file-code-outline"
+                  size={17}
+                  color={colors.textSecondary}
+                />
+              </View>
+              <View style={styles.fileCopy}>
+                <Text style={styles.fileLabel}>{file.label}</Text>
+                <Text style={styles.fileNote}>{file.note}</Text>
+                <Text style={styles.filePath}>{file.path}</Text>
+              </View>
+              <MaterialCommunityIcons
+                name="open-in-new"
+                size={14}
+                color={colors.textMuted}
+              />
             </Pressable>
           ))}
         </View>
 
-        {isLoading ? (
-          <View style={styles.loading}>
-            <ActivityIndicator color={colors.text} />
-          </View>
-        ) : error ? (
-          <EmptyState
-            icon="cloud-offline-outline"
-            title="Papan ide gagal dimuat"
-            subtitle="Koneksi ke server mungkin sedang lambat."
-            actionLabel="Coba lagi"
-            onAction={() => refetch()}
-          />
-        ) : contributions.length === 0 ? (
-          <EmptyState
-            icon="bulb-outline"
-            title="Belum ada ide di sini"
-            subtitle={
-              category === "all"
-                ? "Tulis satu usulan konkret soal tampilan atau fitur yang bikin kamu kesulitan."
-                : "Belum ada usulan untuk kategori ini. Coba lihat kategori lain."
-            }
-            actionLabel="Tulis ide"
-            onAction={() => setIsFormOpen(true)}
-          />
-        ) : (
-          contributions.map(renderContribution)
-        )}
+        <Text style={styles.sectionTitle}>Sebelum kirim PR</Text>
 
-        {hasNextPage ? (
-          <Pressable
-            onPress={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
-            accessibilityRole="button"
-            accessibilityLabel="Muat ide lainnya"
-            style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
-          >
-            {isFetchingNextPage ? (
-              <ActivityIndicator size="small" color={colors.textSecondary} />
-            ) : (
-              <Text style={styles.moreText}>Muat ide lainnya</Text>
-            )}
-          </Pressable>
-        ) : null}
+        <View style={styles.checkCard}>
+          {CHECKLIST.map((item) => (
+            <View key={item} style={styles.checkRow}>
+              <MaterialCommunityIcons
+                name="check-circle-outline"
+                size={16}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.checkText}>{item}</Text>
+            </View>
+          ))}
+        </View>
 
-        <View style={styles.githubCard}>
-          <MaterialCommunityIcons name="github" size={20} color={colors.text} />
-          <View style={styles.githubCopy}>
-            <Text style={styles.githubTitle}>Mau langsung ubah kodenya?</Text>
-            <Text style={styles.githubBody}>
-              Repositori Devora terbuka di GitHub. Kirim pull request atau buka issue di sana.
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => {
-              Linking.openURL(GITHUB_REPO_URL).catch(() => {});
-            }}
-            accessibilityRole="link"
-            accessibilityLabel="Buka repositori GitHub Devora"
-            style={({ pressed }) => [styles.githubLink, pressed && styles.pressed]}
-          >
-            <Text style={styles.githubLinkText}>GitHub</Text>
-            <MaterialCommunityIcons name="open-in-new" size={14} color={colors.text} />
-          </Pressable>
+        <View style={styles.linksCard}>
+          <Text style={styles.linksTitle}>Tautan lain</Text>
+          {OTHER_LINKS.map((link, index) => (
+            <Pressable
+              key={link.url}
+              onPress={() => openUrl(link.url)}
+              accessibilityRole="link"
+              accessibilityLabel={`${link.label} di GitHub`}
+              style={({ pressed }) => [
+                styles.linkRow,
+                index < OTHER_LINKS.length - 1 && styles.linkRowBorder,
+                pressed && styles.pressed,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={link.icon}
+                size={17}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.linkText}>{link.label}</Text>
+              <MaterialCommunityIcons
+                name="open-in-new"
+                size={14}
+                color={colors.textMuted}
+              />
+            </Pressable>
+          ))}
         </View>
       </ScrollView>
-
-      <ConfirmDialog
-        visible={Boolean(pendingDelete)}
-        title="Hapus ide?"
-        message="Ide ini akan dihapus permanen dari papan ide."
-        confirmLabel="Hapus"
-        cancelLabel="Batal"
-        destructive
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => {
-          if (pendingDelete) deleteContribution(pendingDelete._id);
-          setPendingDelete(null);
-        }}
-      />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -427,13 +414,55 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 40,
   },
-  introRow: {
+  repoCard: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    padding: 14,
+    marginBottom: 20,
+  },
+  repoTop: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 12,
+    gap: 10,
   },
-  newIdeaButton: {
+  repoIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  repoCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  repoName: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  repoMeta: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  repoBody: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 12,
+  },
+  repoActions: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 14,
+  },
+  primaryButton: {
     flex: 1,
     height: 40,
     flexDirection: "row",
@@ -443,131 +472,36 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     backgroundColor: colors.blue,
   },
-  newIdeaText: {
+  primaryButtonText: {
     color: colors.onAccent,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700",
   },
-  refreshButton: {
-    width: 40,
+  secondaryButton: {
+    flex: 1,
     height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  formCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    padding: 14,
-    marginBottom: 14,
-  },
-  formLabel: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    fontWeight: "600",
-    marginBottom: 6,
-    marginTop: 10,
-  },
-  input: {
-    minHeight: 42,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
-    color: colors.text,
-    fontSize: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  textArea: {
-    minHeight: 96,
-  },
-  chipRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: radii.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  chipActive: {
-    borderColor: colors.blue,
-    backgroundColor: colors.blueSoft,
-  },
-  chipText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  chipTextActive: {
+  secondaryButtonText: {
     color: colors.text,
-  },
-  formError: {
-    color: colors.danger,
-    fontSize: 12,
-    marginTop: 10,
-  },
-  submitButton: {
-    height: 42,
-    borderRadius: radii.md,
-    backgroundColor: colors.blue,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 14,
-  },
-  submitButtonDisabled: {
-    opacity: 0.4,
-  },
-  submitText: {
-    color: colors.onAccent,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700",
   },
-  filterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
-  },
-  filterChip: {
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  filterChipActive: {
-    borderColor: colors.blue,
-    backgroundColor: colors.blueSoft,
-  },
-  filterChipText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  filterChipTextActive: {
+  sectionTitle: {
     color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 10,
+    marginTop: 4,
   },
-  loading: {
-    paddingVertical: 40,
-    alignItems: "center",
-  },
-  card: {
+  stepCard: {
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,
@@ -575,148 +509,207 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
   },
-  cardTop: {
+  stepTop: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  categoryBadge: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surfaceElevated,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  categoryBadgeText: {
-    color: colors.textSecondary,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  timeText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    marginLeft: "auto",
-  },
-  deleteButton: {
+  stepNumber: {
     width: 24,
     height: 24,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
     alignItems: "center",
     justifyContent: "center",
   },
-  cardTitle: {
+  stepNumberText: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 22,
-    marginTop: 10,
   },
-  cardBody: {
-    color: colors.textSecondary,
+  stepTitle: {
+    flex: 1,
+    color: colors.text,
     fontSize: 14,
-    lineHeight: 20,
-    marginTop: 5,
+    fontWeight: "700",
   },
-  cardFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+  stepDetail: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 8,
   },
-  authorRow: {
+  commandRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    flexShrink: 1,
+    marginTop: 10,
+    paddingLeft: 12,
+    paddingRight: 6,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
   },
-  authorName: {
+  commandText: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 12,
+    lineHeight: 17,
+    fontFamily: MONO_FONT,
+  },
+  copyButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 30,
+    paddingHorizontal: 9,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  copyButtonActive: {
+    borderColor: colors.blue,
+  },
+  copyButtonText: {
     color: colors.textSecondary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
   },
-  voteButton: {
+  copyButtonTextActive: {
+    color: colors.text,
+  },
+  stepLinks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 10,
+  },
+  stepLink: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: radii.md,
+    height: 34,
+    paddingHorizontal: 10,
+    borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
   },
-  voteButtonActive: {
-    borderColor: colors.blue,
-    backgroundColor: colors.blue,
-  },
-  voteText: {
-    color: colors.textSecondary,
-    fontSize: 13,
+  stepLinkText: {
+    color: colors.text,
+    fontSize: 12,
     fontWeight: "700",
   },
-  voteTextActive: {
-    color: colors.onAccent,
-  },
-  moreButton: {
-    alignSelf: "center",
-    height: 36,
-    paddingHorizontal: 16,
-    borderRadius: radii.md,
+  fileList: {
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: radii.lg,
     backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
+    overflow: "hidden",
+    marginBottom: 20,
   },
-  moreText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  githubCard: {
+  fileRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    padding: 12,
+  },
+  fileRowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  fileRowPressed: {
+    backgroundColor: colors.surfaceElevated,
+  },
+  fileIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fileCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  fileLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  fileNote: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 1,
+  },
+  filePath: {
+    color: colors.textMuted,
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 2,
+    fontFamily: MONO_FONT,
+  },
+  checkCard: {
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,
     backgroundColor: colors.surface,
     padding: 14,
-    marginTop: 18,
+    gap: 10,
+    marginBottom: 20,
   },
-  githubCopy: {
-    flex: 1,
-    minWidth: 0,
-  },
-  githubTitle: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  githubBody: {
-    color: colors.textSecondary,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 2,
-  },
-  githubLink: {
+  checkRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: radii.sm,
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  checkText: {
+    flex: 1,
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  linksCard: {
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    paddingBottom: 4,
   },
-  githubLinkText: {
+  linksTitle: {
     color: colors.text,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "700",
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    minHeight: 44,
+    paddingVertical: 8,
+  },
+  linkRowBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  linkText: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18,
   },
   pressed: {
     opacity: 0.75,

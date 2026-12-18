@@ -151,18 +151,6 @@ export const serializeCollab = (collab, currentUserId) => {
   };
 };
 
-export const serializeContribution = (contribution, currentUserId) => {
-  const raw = asPlainObject(contribution);
-  const { __v, votes = [], user, ...fields } = raw;
-
-  return {
-    ...fields,
-    user: user ? serializeUser(user) : null,
-    votesCount: raw.votesCount ?? votes.length,
-    isVoted: currentUserId ? votes.some((id) => isSameId(id, currentUserId)) : false,
-  };
-};
-
 export const serializeNotification = (notification) => {
   const raw = asPlainObject(notification);
   const {
