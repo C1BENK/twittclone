@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import TechIcon from "../components/TechIcon";
 import { TOPICS } from "../constants/devora";
 import { colors, radii } from "../constants/theme";
 import { useCreateRoom } from "../../hooks/useRooms";
@@ -63,12 +64,12 @@ export default function NewRoomScreen() {
           <Pressable
             onPress={goBack}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel="Tutup"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
           >
             <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
-          <Text style={styles.title}>Buat public room</Text>
+          <Text style={styles.title}>Buat room publik</Text>
           <Pressable
             onPress={handleCreate}
             disabled={createRoom.isPending}
@@ -81,7 +82,7 @@ export default function NewRoomScreen() {
             ]}
           >
             {createRoom.isPending ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
               <Text style={styles.createButtonText}>Buat</Text>
             )}
@@ -126,12 +127,13 @@ export default function NewRoomScreen() {
                 onPress={() => setTopic(item.value)}
                 accessibilityRole="button"
                 accessibilityLabel={`Topik ${item.label}`}
+                accessibilityState={{ selected: active }}
                 style={[
                   styles.topicChip,
-                  active && { borderColor: item.color, backgroundColor: `${item.color}22` },
+                  active && { borderColor: item.color, backgroundColor: `${item.color}1a` },
                 ]}
               >
-                <Ionicons name={item.icon} size={16} color={active ? item.color : colors.textSecondary} />
+                <TechIcon tech={item.tech} size={16} color={active ? item.color : colors.textSecondary} />
                 <Text style={[styles.topicText, active && { color: colors.text }]}>{item.label}</Text>
               </Pressable>
             );
@@ -139,7 +141,7 @@ export default function NewRoomScreen() {
         </View>
 
         <Text style={styles.hint}>
-          Semua anggota Devora bisa melihat dan bergabung di public room. Bagikan kode dengan tombol
+          Semua anggota Devora bisa melihat dan bergabung di room publik. Bagikan kode dengan tombol
           {" "}
           <Text style={styles.codeHint}>{"</>"}</Text> di dalam chat.
         </Text>
@@ -167,7 +169,7 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: -8,
@@ -179,18 +181,18 @@ const styles = StyleSheet.create({
   },
   createButton: {
     backgroundColor: colors.blue,
-    borderRadius: 999,
+    borderRadius: 10,
     height: 32,
     minWidth: 64,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   createButtonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   createButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -226,9 +228,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -245,7 +247,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   codeHint: {
-    color: colors.blue,
+    color: colors.text,
     fontWeight: "800",
     fontFamily: "monospace",
   },

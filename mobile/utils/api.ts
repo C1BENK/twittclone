@@ -9,6 +9,8 @@ import type {
   CollabsResponse,
   Comment,
   CommentsResponse,
+  Contribution,
+  ContributionsResponse,
   Notification,
   NotificationsResponse,
   Post,
@@ -268,7 +270,7 @@ export const roomApi = {
   sendMessage: async (
     api: ApiClient,
     slug: string,
-    payload: { content?: string; code?: string; language?: string }
+    payload: { content?: string; code?: string; language?: string; replyTo?: string }
   ): Promise<RoomMessage> => {
     const response = await api.post<{ message: RoomMessage }>(
       `/rooms/${encodeURIComponent(slug)}/messages`,
@@ -422,4 +424,47 @@ export const collabApi = {
   },
 };
 
-export type { Collab, Comment, Notification, Post, Room, RoomMessage, Snippet, Thread, User };
+export const contributionApi = {
+  getContributions: async (
+    api: ApiClient,
+    params: { page?: number; category?: string } = {}
+  ) => {
+    const response = await api.get<ContributionsResponse>("/contributions", { params });
+    return response.data;
+  },
+
+  createContribution: async (
+    api: ApiClient,
+    payload: { title: string; body: string; category: string }
+  ): Promise<Contribution> => {
+    const response = await api.post<{ contribution: Contribution }>(
+      "/contributions",
+      payload
+    );
+    return response.data.contribution;
+  },
+
+  toggleVote: async (api: ApiClient, id: string) => {
+    const response = await api.post<{ isVoted: boolean; votesCount: number }>(
+      `/contributions/${id}/vote`
+    );
+    return response.data;
+  },
+
+  deleteContribution: async (api: ApiClient, id: string) => {
+    await api.delete(`/contributions/${id}`);
+  },
+};
+
+export type {
+  Collab,
+  Comment,
+  Contribution,
+  Notification,
+  Post,
+  Room,
+  RoomMessage,
+  Snippet,
+  Thread,
+  User,
+};

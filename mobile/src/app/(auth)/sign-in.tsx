@@ -1,6 +1,5 @@
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
-import { LinearGradient } from "expo-linear-gradient";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -36,14 +35,12 @@ export default function AuthScreen() {
               style={styles.image}
               contentFit="contain"
             />
-            <LinearGradient
-              colors={["transparent", "rgba(0,0,0,0.75)"]}
-              style={StyleSheet.absoluteFill}
-            />
           </View>
 
           <Text style={styles.headline}>Devora</Text>
-          <Text style={styles.subhead}>Komunitas programmer untuk belajar, berbagi kode, dan berkolaborasi.</Text>
+          <Text style={styles.subhead}>
+            Ruang untuk programmer belajar, berbagi kode, dan cari partner proyek.
+          </Text>
         </View>
 
         <View style={styles.actions}>
@@ -51,14 +48,15 @@ export default function AuthScreen() {
             onPress={() => handleSocialAuth("oauth_google")}
             disabled={isLoading}
             accessibilityRole="button"
+            accessibilityLabel="Masuk dengan Google"
+            accessibilityState={{ disabled: isLoading, busy: loadingStrategy === "oauth_google" }}
             style={({ pressed }) => [
               styles.socialButton,
-              styles.googleButton,
               pressed && styles.pressed,
             ]}
           >
             {loadingStrategy === "oauth_google" ? (
-              <ActivityIndicator color={colors.black} />
+              <ActivityIndicator color={colors.onAccent} />
             ) : (
               <>
                 <Image
@@ -66,7 +64,7 @@ export default function AuthScreen() {
                   style={styles.brandIcon}
                   contentFit="contain"
                 />
-                <Text style={styles.googleText}>Continue with Google</Text>
+                <Text style={styles.socialText}>Lanjut dengan Google</Text>
               </>
             )}
           </Pressable>
@@ -75,14 +73,15 @@ export default function AuthScreen() {
             onPress={() => handleSocialAuth("oauth_apple")}
             disabled={isLoading}
             accessibilityRole="button"
+            accessibilityLabel="Masuk dengan Apple"
+            accessibilityState={{ disabled: isLoading, busy: loadingStrategy === "oauth_apple" }}
             style={({ pressed }) => [
               styles.socialButton,
-              styles.appleButton,
               pressed && styles.pressed,
             ]}
           >
             {loadingStrategy === "oauth_apple" ? (
-              <ActivityIndicator color={colors.black} />
+              <ActivityIndicator color={colors.onAccent} />
             ) : (
               <>
                 <Image
@@ -90,22 +89,20 @@ export default function AuthScreen() {
                   style={styles.brandIcon}
                   contentFit="contain"
                 />
-                <Text style={styles.appleText}>Continue with Apple</Text>
+                <Text style={styles.socialText}>Lanjut dengan Apple</Text>
               </>
             )}
           </Pressable>
 
           <Text style={styles.legal}>
-            By continuing, you agree to our{" "}
-            <Text style={styles.legalLink}>Terms of Service</Text> and{" "}
-            <Text style={styles.legalLink}>Privacy Policy</Text>, including Cookie Use.
+            Dengan lanjut, kamu setuju pakai Devora sesuai aturan komunitas. Email dan nama dari
+            akun Google atau Apple cuma dipakai buat bikin profilmu.
           </Text>
         </View>
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            <Text style={styles.footerMuted}>Baru di Devora? </Text>
-            Daftar dengan Google atau Apple untuk mulai.
+            Belum punya akun? Masuk sekali klik lewat Google atau Apple, akunnya langsung jadi.
           </Text>
           <Pressable
             onPress={openPoweredBy}
@@ -146,11 +143,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     overflow: "hidden",
     backgroundColor: colors.surfaceElevated,
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 420,
     marginBottom: 24,
   },
   image: {
     width: "100%",
-    height: 240,
+    aspectRatio: 1226 / 1081,
   },
   headline: {
     color: colors.text,
@@ -170,29 +170,19 @@ const styles = StyleSheet.create({
   },
   socialButton: {
     height: 48,
-    borderRadius: radii.full,
+    borderRadius: radii.md,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    backgroundColor: colors.blue,
   },
   brandIcon: {
     width: 20,
     height: 20,
   },
-  googleButton: {
-    backgroundColor: colors.white,
-  },
-  appleButton: {
-    backgroundColor: colors.white,
-  },
-  googleText: {
-    color: "#111",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  appleText: {
-    color: "#111",
+  socialText: {
+    color: colors.onAccent,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -200,13 +190,10 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   legal: {
-    color: colors.textSecondary,
+    color: colors.textMuted,
     fontSize: 11,
-    lineHeight: 15,
+    lineHeight: 16,
     marginTop: 4,
-  },
-  legalLink: {
-    color: colors.blue,
   },
   footer: {
     marginTop: 28,
@@ -216,20 +203,17 @@ const styles = StyleSheet.create({
   },
   footerText: {
     color: colors.textSecondary,
-    fontSize: 14,
+    fontSize: 13,
     textAlign: "center",
     lineHeight: 19,
-  },
-  footerMuted: {
-    color: colors.textSecondary,
   },
   poweredBy: {
     alignSelf: "center",
     marginTop: 12,
   },
   poweredByText: {
-    color: colors.textSecondary,
-    fontSize: 13,
+    color: colors.textMuted,
+    fontSize: 12,
   },
   poweredByLink: {
     color: colors.blue,

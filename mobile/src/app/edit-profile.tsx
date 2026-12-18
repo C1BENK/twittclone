@@ -82,17 +82,19 @@ export default function EditProfileScreen() {
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
+            accessibilityLabel="Tutup"
             style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}
           >
             <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
 
-          <Text style={styles.title}>Edit profile</Text>
+          <Text style={styles.title}>Edit profil</Text>
 
           <Pressable
             onPress={saveProfile}
             disabled={isUpdating}
             accessibilityRole="button"
+            accessibilityLabel="Simpan profil"
             style={({ pressed }) => [
               styles.saveButton,
               isUpdating && styles.saveButtonDisabled,
@@ -100,9 +102,9 @@ export default function EditProfileScreen() {
             ]}
           >
             {isUpdating ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
-              <Text style={styles.saveText}>Save</Text>
+              <Text style={styles.saveText}>Simpan</Text>
             )}
           </Pressable>
         </View>
@@ -118,7 +120,7 @@ export default function EditProfileScreen() {
         <Pressable
           onPress={uploadBannerPhoto}
           accessibilityRole="button"
-          accessibilityLabel="Change banner"
+          accessibilityLabel="Ganti banner"
           style={({ pressed }) => [styles.bannerPress, pressed && styles.pressed]}
         >
           {currentUser?.bannerImage ? (
@@ -136,7 +138,7 @@ export default function EditProfileScreen() {
             {uploadingField === "bannerImage" ? (
               <ActivityIndicator size="small" color={colors.white} />
             ) : (
-              <Text style={styles.bannerOverlayText}>Change banner</Text>
+              <Text style={styles.bannerOverlayText}>Ganti banner</Text>
             )}
           </View>
         </Pressable>
@@ -145,7 +147,7 @@ export default function EditProfileScreen() {
           <Pressable
             onPress={uploadAvatarPhoto}
             accessibilityRole="button"
-            accessibilityLabel="Change profile picture"
+            accessibilityLabel="Ganti foto profil"
             style={styles.avatarPress}
           >
             <Avatar user={currentUser} size={72} />
@@ -155,17 +157,17 @@ export default function EditProfileScreen() {
               </View>
             ) : null}
           </Pressable>
-          <Text style={styles.avatarHint}>Tap your picture to upload a new one.</Text>
+          <Text style={styles.avatarHint}>Ketuk fotomu buat ganti gambar profil.</Text>
         </View>
 
         <Field
-          label="First name"
+          label="Nama depan"
           value={formData.firstName}
           maxLength={50}
           onChangeText={(value) => updateFormField("firstName", value)}
         />
         <Field
-          label="Last name"
+          label="Nama belakang"
           value={formData.lastName}
           maxLength={50}
           onChangeText={(value) => updateFormField("lastName", value)}
@@ -176,7 +178,7 @@ export default function EditProfileScreen() {
           maxLength={160}
           onChangeText={(value) => updateFormField("bio", value)}
           multiline
-          placeholder="Describe yourself"
+          placeholder="Ceritakan tentang dirimu"
         />
         <Field
           label="Headline"
@@ -186,11 +188,11 @@ export default function EditProfileScreen() {
           placeholder="Fullstack Developer · React & Node"
         />
         <Field
-          label="Location"
+          label="Lokasi"
           value={formData.location}
           maxLength={30}
           onChangeText={(value) => updateFormField("location", value)}
-          placeholder="Add your location"
+          placeholder="Tambah lokasi"
         />
         <Field
           label="Skills (pisahkan dengan koma)"
@@ -200,14 +202,14 @@ export default function EditProfileScreen() {
           placeholder="React, TypeScript, Python, MongoDB"
         />
         <Field
-          label="GitHub URL"
+          label="URL GitHub"
           value={formData.githubUrl}
           maxLength={120}
           onChangeText={(value) => updateFormField("githubUrl", value)}
           placeholder="https://github.com/username"
         />
         <Field
-          label="Website / Portfolio URL"
+          label="URL website atau portofolio"
           value={formData.websiteUrl}
           maxLength={120}
           onChangeText={(value) => updateFormField("websiteUrl", value)}
@@ -225,7 +227,7 @@ export default function EditProfileScreen() {
             value={formData.openToCollaborate}
             onValueChange={(value) => updateFormField("openToCollaborate", value)}
             trackColor={{ false: colors.border, true: colors.blue }}
-            thumbColor={colors.white}
+            thumbColor={formData.openToCollaborate ? colors.onAccent : colors.textSecondary}
             accessibilityLabel="Terbuka untuk kolaborasi"
           />
         </View>
@@ -241,7 +243,7 @@ export default function EditProfileScreen() {
             value={formData.isPrivate}
             onValueChange={(value) => updateFormField("isPrivate", value)}
             trackColor={{ false: colors.border, true: colors.blue }}
-            thumbColor={colors.white}
+            thumbColor={formData.isPrivate ? colors.onAccent : colors.textSecondary}
             accessibilityLabel="Akun privat"
           />
         </View>
@@ -269,7 +271,7 @@ const styles = StyleSheet.create({
   cancel: {
     width: 36,
     height: 36,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: -8,
@@ -281,15 +283,15 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     backgroundColor: colors.blue,
-    borderRadius: 999,
+    borderRadius: 10,
     height: 32,
-    minWidth: 62,
+    minWidth: 70,
     paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   saveButtonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   switchRow: {
     flexDirection: "row",
@@ -316,7 +318,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   saveText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -348,8 +350,8 @@ const styles = StyleSheet.create({
     right: 10,
     bottom: 10,
     backgroundColor: "rgba(0,0,0,0.55)",
-    borderRadius: 999,
-    paddingHorizontal: 12,
+    borderRadius: 8,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     minWidth: 34,
     alignItems: "center",

@@ -63,14 +63,14 @@ export default function ComposeScreen() {
             accessibilityRole="button"
             style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}
           >
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>Batal</Text>
           </Pressable>
 
           <Pressable
             onPress={createPost}
             disabled={!canPost}
             accessibilityRole="button"
-            accessibilityLabel="Post"
+            accessibilityLabel="Kirim postingan"
             style={({ pressed }) => [
               styles.postButton,
               !canPost && styles.postButtonDisabled,
@@ -78,9 +78,9 @@ export default function ComposeScreen() {
             ]}
           >
             {isCreating ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
-              <Text style={[styles.postText, !canPost && styles.postTextDisabled]}>Post</Text>
+              <Text style={[styles.postText, !canPost && styles.postTextDisabled]}>Posting</Text>
             )}
           </Pressable>
         </View>
@@ -93,18 +93,19 @@ export default function ComposeScreen() {
           <TextInput
             value={content}
             onChangeText={setContent}
-            placeholder="What is happening?!"
+            placeholder="Lagi ngerjain apa?"
             placeholderTextColor={colors.textSecondary}
             style={styles.input}
             multiline
             autoFocus
             maxLength={MAX_LENGTH}
             textAlignVertical="top"
+            accessibilityLabel="Isi postingan"
           />
 
           <View style={styles.replyRow}>
-            <Ionicons name="globe-outline" size={14} color={colors.blue} />
-            <Text style={styles.replyText}>Everyone can reply</Text>
+            <Ionicons name="globe-outline" size={14} color={colors.textSecondary} />
+            <Text style={styles.replyText}>Siapa saja bisa membalas</Text>
           </View>
 
           {selectedImage ? (
@@ -118,7 +119,7 @@ export default function ComposeScreen() {
               <Pressable
                 onPress={removeImage}
                 accessibilityRole="button"
-                accessibilityLabel="Remove image"
+                accessibilityLabel="Hapus gambar"
                 style={styles.removeImage}
               >
                 <Ionicons name="close" size={16} color={colors.white} />
@@ -134,19 +135,19 @@ export default function ComposeScreen() {
                 onPress={pickImageFromGallery}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Add photo"
+                accessibilityLabel="Tambah foto"
                 style={({ pressed }) => [styles.toolButton, pressed && styles.toolPressed]}
               >
-                <Ionicons name="image-outline" size={22} color={colors.blue} />
+                <Ionicons name="image-outline" size={22} color={colors.text} />
               </Pressable>
               <Pressable
                 onPress={takePhoto}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Take a photo"
+                accessibilityLabel="Ambil foto"
                 style={({ pressed }) => [styles.toolButton, pressed && styles.toolPressed]}
               >
-                <Ionicons name="camera-outline" size={22} color={colors.blue} />
+                <Ionicons name="camera-outline" size={22} color={colors.text} />
               </Pressable>
             </View>
 
@@ -170,7 +171,7 @@ export default function ComposeScreen() {
                     cx={RING_SIZE / 2}
                     cy={RING_SIZE / 2}
                     r={RING_RADIUS}
-                    stroke={remaining <= 0 ? colors.danger : colors.blue}
+                    stroke={remaining <= 0 ? colors.danger : colors.textSecondary}
                     strokeWidth={2}
                     fill="none"
                     strokeDasharray={`${progress * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
@@ -209,14 +210,15 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: "600",
   },
   pressed: {
     opacity: 0.7,
   },
   postButton: {
     backgroundColor: colors.blue,
-    borderRadius: 999,
+    borderRadius: 10,
     paddingHorizontal: 16,
     height: 34,
     minWidth: 68,
@@ -224,18 +226,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   postButtonDisabled: {
-    backgroundColor: "#0f3d5c",
+    backgroundColor: colors.surfaceElevated,
   },
   postButtonPressed: {
     backgroundColor: colors.bluePressed,
   },
   postText: {
-    color: colors.white,
-    fontSize: 15,
+    color: colors.onAccent,
+    fontSize: 14,
     fontWeight: "700",
   },
   postTextDisabled: {
-    color: "rgba(255,255,255,0.5)",
+    color: colors.textMuted,
   },
   body: {
     flex: 1,
@@ -261,13 +263,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   replyText: {
-    color: colors.blue,
+    color: colors.textSecondary,
     fontSize: 13,
     fontWeight: "600",
   },
   imageWrap: {
     marginBottom: 12,
-    borderRadius: 16,
+    borderRadius: 12,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -283,7 +285,7 @@ const styles = StyleSheet.create({
     right: 8,
     width: 28,
     height: 28,
-    borderRadius: 999,
+    borderRadius: 8,
     backgroundColor: "rgba(0,0,0,0.7)",
     alignItems: "center",
     justifyContent: "center",
@@ -307,7 +309,7 @@ const styles = StyleSheet.create({
   toolButton: {
     width: 36,
     height: 36,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },

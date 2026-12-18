@@ -50,7 +50,7 @@ const CommentCard = ({
               onPress={openMenu}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Reply options"
+              accessibilityLabel="Opsi balasan"
               style={styles.more}
             >
               <Ionicons name="ellipsis-horizontal" size={16} color={colors.textSecondary} />
@@ -63,7 +63,7 @@ const CommentCard = ({
         <View style={styles.actions}>
           <ActionButton
             icon={comment.isLiked ? "heart" : "heart-outline"}
-            label={comment.isLiked ? "Unlike reply" : "Like reply"}
+            label={comment.isLiked ? "Batal suka balasan" : "Suka balasan"}
             color={comment.isLiked ? colors.like : colors.textSecondary}
             count={comment.likesCount}
             onPress={onLike}

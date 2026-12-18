@@ -18,6 +18,7 @@ import Avatar from "../../components/Avatar";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import EmptyState from "../../components/EmptyState";
 import ScreenHeader from "../../components/ScreenHeader";
+import TechIcon from "../../components/TechIcon";
 import { getTopicMeta } from "../../constants/devora";
 import { colors, radii } from "../../constants/theme";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
@@ -116,7 +117,7 @@ export default function ThreadDetailScreen() {
       <View style={styles.container}>
         <ScreenHeader title="Diskusi" />
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.blue} />
+          <ActivityIndicator color={colors.text} />
         </View>
       </View>
     );
@@ -130,6 +131,8 @@ export default function ThreadDetailScreen() {
           icon="alert-circle-outline"
           title="Diskusi tidak tersedia"
           subtitle="Mungkin sudah dihapus oleh penulisnya atau tautannya salah."
+          actionLabel="Coba lagi"
+          onAction={() => threadQuery.refetch()}
         />
       </View>
     );
@@ -157,10 +160,10 @@ export default function ThreadDetailScreen() {
               <View
                 style={[
                   styles.categoryPill,
-                  { backgroundColor: `${topicMeta.color}22`, borderColor: `${topicMeta.color}55` },
+                  { backgroundColor: `${topicMeta.color}1a`, borderColor: `${topicMeta.color}40` },
                 ]}
               >
-                <Ionicons name={topicMeta.icon} size={13} color={topicMeta.color} />
+                <TechIcon tech={topicMeta.tech} size={13} color={topicMeta.color} />
                 <Text style={[styles.categoryText, { color: topicMeta.color }]}>
                   {topicMeta.label}
                 </Text>
@@ -214,7 +217,7 @@ export default function ThreadDetailScreen() {
               <Pressable
                 onPress={threadActions.toggleLike}
                 accessibilityRole="button"
-                accessibilityLabel={thread.isLiked ? "Unlike diskusi" : "Like diskusi"}
+                accessibilityLabel={thread.isLiked ? "Batal suka diskusi" : "Suka diskusi"}
                 style={({ pressed }) => [styles.likeButton, pressed && styles.pressed]}
               >
                 <Ionicons
@@ -284,7 +287,7 @@ export default function ThreadDetailScreen() {
         ListEmptyComponent={
           repliesLoading ? (
             <View style={styles.centered}>
-              <ActivityIndicator color={colors.blue} />
+              <ActivityIndicator color={colors.text} />
             </View>
           ) : (
             <View style={styles.noReplies}>
@@ -302,7 +305,7 @@ export default function ThreadDetailScreen() {
               style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
             >
               {isFetchingNextPage ? (
-                <ActivityIndicator size="small" color={colors.blue} />
+                <ActivityIndicator size="small" color={colors.textSecondary} />
               ) : (
                 <Text style={styles.moreButtonText}>Muat balasan lainnya</Text>
               )}
@@ -338,9 +341,9 @@ export default function ThreadDetailScreen() {
           ]}
         >
           {isReplying ? (
-            <ActivityIndicator size="small" color={colors.white} />
+            <ActivityIndicator size="small" color={colors.onAccent} />
           ) : (
-            <Ionicons name="send" size={17} color={colors.white} />
+            <Ionicons name="send" size={17} color={colors.onAccent} />
           )}
         </Pressable>
       </View>
@@ -417,9 +420,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   categoryText: {
     fontSize: 11,
@@ -429,10 +432,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(0,186,124,0.12)",
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    backgroundColor: "rgba(63,185,80,0.12)",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   solvedText: {
     color: colors.repost,
@@ -443,10 +446,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(255,212,0,0.1)",
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    backgroundColor: "rgba(210,153,34,0.12)",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   openText: {
     color: colors.warning,
@@ -499,12 +502,12 @@ const styles = StyleSheet.create({
   },
   tagChip: {
     backgroundColor: colors.blueSoft,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
   tagText: {
-    color: colors.blue,
+    color: colors.textSecondary,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -544,7 +547,7 @@ const styles = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 999,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
     backgroundColor: colors.surfaceElevated,
@@ -554,7 +557,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   ownerButtonDanger: {
-    borderColor: "rgba(244,33,46,0.35)",
+    borderColor: "rgba(248,81,73,0.35)",
   },
   ownerButtonText: {
     color: colors.repost,
@@ -643,7 +646,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -668,10 +671,10 @@ const styles = StyleSheet.create({
     minHeight: 40,
     maxHeight: 120,
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 20,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingTop: 9,
     paddingBottom: 9,
     color: colors.text,
@@ -680,7 +683,7 @@ const styles = StyleSheet.create({
   sendButton: {
     width: 40,
     height: 40,
-    borderRadius: 999,
+    borderRadius: 10,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",

@@ -33,7 +33,7 @@ const UserRow = ({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${getDisplayName(user)}`}
+      accessibilityLabel={`Buka profil ${getDisplayName(user)}`}
       style={({ pressed }) => [styles.main, pressed && styles.mainPressed]}
     >
       <Avatar user={user} size={44} />

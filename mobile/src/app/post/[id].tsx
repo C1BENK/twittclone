@@ -65,9 +65,9 @@ export default function PostDetailScreen() {
   if (postQuery.isLoading) {
     return (
       <View style={styles.container}>
-        <ScreenHeader title="Post" />
+        <ScreenHeader title="Postingan" />
         <View style={styles.loading}>
-          <ActivityIndicator color={colors.blue} />
+          <ActivityIndicator color={colors.text} />
         </View>
       </View>
     );
@@ -76,11 +76,13 @@ export default function PostDetailScreen() {
   if (postQuery.error || !post) {
     return (
       <View style={styles.container}>
-        <ScreenHeader title="Post" />
+        <ScreenHeader title="Postingan" />
         <EmptyState
           icon="alert-circle-outline"
-          title="This post isn't available"
-          subtitle="It may have been deleted or made private."
+          title="Postingan tidak tersedia"
+          subtitle="Mungkin sudah dihapus atau akun penulisnya sekarang privat."
+          actionLabel="Coba lagi"
+          onAction={() => postQuery.refetch()}
         />
       </View>
     );
@@ -94,7 +96,7 @@ export default function PostDetailScreen() {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScreenHeader title="Post" />
+      <ScreenHeader title="Postingan" />
 
       <FlatList
         data={comments}
@@ -112,16 +114,16 @@ export default function PostDetailScreen() {
 
             <View style={styles.statsRow}>
               <Text style={styles.stat}>
-                <Text style={styles.statNumber}>{formatCount(post.likesCount)}</Text> Likes
+                <Text style={styles.statNumber}>{formatCount(post.likesCount)}</Text> suka
               </Text>
               <Text style={styles.stat}>
-                <Text style={styles.statNumber}>{formatCount(post.commentsCount)}</Text> Replies
+                <Text style={styles.statNumber}>{formatCount(post.commentsCount)}</Text> balasan
               </Text>
               <Text style={styles.timestamp}>{formatRelativeTime(post.createdAt)}</Text>
             </View>
 
             <View style={styles.repliesHeader}>
-              <Text style={styles.repliesTitle}>Replies</Text>
+              <Text style={styles.repliesTitle}>Balasan</Text>
             </View>
           </View>
         }
@@ -138,13 +140,13 @@ export default function PostDetailScreen() {
         ListEmptyComponent={
           commentsLoading ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={colors.blue} />
+              <ActivityIndicator color={colors.text} />
             </View>
           ) : (
             <EmptyState
               icon="chatbubble-outline"
-              title="No replies yet"
-              subtitle="Be the first to reply to this post."
+              title="Belum ada balasan"
+              subtitle="Balas duluan kalau kamu punya jawaban atau pengalaman yang mirip."
             />
           )
         }
@@ -161,16 +163,18 @@ export default function PostDetailScreen() {
         <TextInput
           value={reply}
           onChangeText={setReply}
-          placeholder="Post your reply"
+          placeholder="Tulis balasan"
           placeholderTextColor={colors.textSecondary}
           style={styles.replyInput}
           multiline
           maxLength={280}
+          accessibilityLabel="Balasan untuk postingan ini"
         />
         <Pressable
           onPress={submitReply}
           disabled={!reply.trim() || isReplying}
           accessibilityRole="button"
+          accessibilityLabel="Kirim balasan"
           style={({ pressed }) => [
             styles.replyButton,
             (!reply.trim() || isReplying) && styles.replyButtonDisabled,
@@ -178,9 +182,9 @@ export default function PostDetailScreen() {
           ]}
         >
           {isReplying ? (
-            <ActivityIndicator size="small" color={colors.white} />
+            <ActivityIndicator size="small" color={colors.onAccent} />
           ) : (
-            <Text style={styles.replyButtonText}>Reply</Text>
+            <Text style={styles.replyButtonText}>Balas</Text>
           )}
         </Pressable>
       </View>
@@ -248,8 +252,8 @@ const styles = StyleSheet.create({
   },
   replyButton: {
     backgroundColor: colors.blue,
-    borderRadius: 999,
-    paddingHorizontal: 16,
+    borderRadius: 10,
+    paddingHorizontal: 14,
     height: 34,
     alignItems: "center",
     justifyContent: "center",
@@ -259,7 +263,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   replyButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontWeight: "700",
     fontSize: 14,
   },

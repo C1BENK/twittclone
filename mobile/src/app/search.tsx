@@ -56,7 +56,7 @@ export default function SearchScreen() {
         <FlatList
           data={suggestedQuery.users}
           keyExtractor={(item) => item._id}
-          ListHeaderComponent={<Text style={styles.sectionTitle}>Suggested for you</Text>}
+          ListHeaderComponent={<Text style={styles.sectionTitle}>Saran untuk diikuti</Text>}
           renderItem={({ item }) => (
             <UserRow
               user={item}
@@ -70,13 +70,21 @@ export default function SearchScreen() {
           ListEmptyComponent={
             suggestedQuery.isLoading ? (
               <View style={styles.loading}>
-                <ActivityIndicator color={colors.blue} />
+                <ActivityIndicator color={colors.text} />
               </View>
+            ) : suggestedQuery.error ? (
+              <EmptyState
+                icon="cloud-offline-outline"
+                title="Saran akun gagal dimuat"
+                subtitle="Coba muat ulang beberapa detik lagi."
+                actionLabel="Coba lagi"
+                onAction={() => suggestedQuery.refetch()}
+              />
             ) : (
               <EmptyState
                 icon="people-outline"
-                title="Find people to follow"
-                subtitle="Search by name or @username to discover accounts."
+                title="Belum ada saran akun"
+                subtitle="Pakai kolom pencarian buat cari nama atau @username."
               />
             )
           }
@@ -103,13 +111,21 @@ export default function SearchScreen() {
         ListEmptyComponent={
           usersQuery.isLoading ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={colors.blue} />
+              <ActivityIndicator color={colors.text} />
             </View>
+          ) : usersQuery.error ? (
+            <EmptyState
+              icon="cloud-offline-outline"
+              title="Pencarian gagal"
+              subtitle="Server belum menjawab. Coba lagi sebentar."
+              actionLabel="Coba lagi"
+              onAction={() => usersQuery.refetch()}
+            />
           ) : (
             <EmptyState
               icon="search-outline"
-              title={`No results for "${trimmedQuery}"`}
-              subtitle="Try searching for a different name or @username."
+              title={`Tidak ada hasil untuk "${trimmedQuery}"`}
+              subtitle="Coba ejaan lain, atau cari pakai @username."
             />
           )
         }
@@ -140,13 +156,21 @@ export default function SearchScreen() {
       ListEmptyComponent={
         postsQuery.isLoading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.blue} />
+            <ActivityIndicator color={colors.text} />
           </View>
+        ) : postsQuery.error ? (
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Pencarian gagal"
+            subtitle="Server belum menjawab. Coba lagi sebentar."
+            actionLabel="Coba lagi"
+            onAction={() => postsQuery.refetch()}
+          />
         ) : (
           <EmptyState
             icon="document-text-outline"
-            title={`No posts for "${trimmedQuery}"`}
-            subtitle="Try a different keyword or search for people instead."
+            title={`Belum ada postingan soal "${trimmedQuery}"`}
+            subtitle="Coba kata kunci lain, atau pindah ke tab Orang."
           />
         )
       }
@@ -163,19 +187,20 @@ export default function SearchScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search"
+            placeholder="Cari orang, topik, atau postingan"
             placeholderTextColor={colors.textSecondary}
             style={styles.searchInput}
             returnKeyType="search"
             autoCapitalize="none"
             autoCorrect={false}
+            accessibilityLabel="Kata kunci pencarian"
           />
           {query.length > 0 ? (
             <Pressable
               onPress={() => setQuery("")}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
+              accessibilityLabel="Hapus pencarian"
             >
               <Ionicons name="close" size={18} color={colors.textSecondary} />
             </Pressable>
@@ -185,12 +210,24 @@ export default function SearchScreen() {
 
       {isSearching ? (
         <View style={styles.tabs}>
-          <Pressable style={styles.tab} onPress={() => setTab("people")}>
-            <Text style={[styles.tabText, tab === "people" && styles.tabTextActive]}>People</Text>
+          <Pressable
+            style={styles.tab}
+            onPress={() => setTab("people")}
+            accessibilityRole="tab"
+            accessibilityLabel="Orang"
+            accessibilityState={{ selected: tab === "people" }}
+          >
+            <Text style={[styles.tabText, tab === "people" && styles.tabTextActive]}>Orang</Text>
             {tab === "people" ? <View style={styles.tabIndicator} /> : null}
           </Pressable>
-          <Pressable style={styles.tab} onPress={() => setTab("posts")}>
-            <Text style={[styles.tabText, tab === "posts" && styles.tabTextActive]}>Posts</Text>
+          <Pressable
+            style={styles.tab}
+            onPress={() => setTab("posts")}
+            accessibilityRole="tab"
+            accessibilityLabel="Postingan"
+            accessibilityState={{ selected: tab === "posts" }}
+          >
+            <Text style={[styles.tabText, tab === "posts" && styles.tabTextActive]}>Postingan</Text>
             {tab === "posts" ? <View style={styles.tabIndicator} /> : null}
           </Pressable>
         </View>
@@ -199,8 +236,8 @@ export default function SearchScreen() {
       {trimmedQuery.length === 1 ? (
         <EmptyState
           icon="search-outline"
-          title="Search Devora"
-          subtitle="Cari developer, topik, atau postingan. Coba nama, @username, atau kata kunci."
+          title="Cari di Devora"
+          subtitle="Ketik minimal dua huruf. Bisa nama orang, @username, atau kata kunci postingan."
         />
       ) : tab === "people" || !isSearching ? (
         renderPeople()
@@ -226,8 +263,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 999,
-    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
   },
   searchInput: {
     flex: 1,
@@ -256,17 +295,16 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   tabIndicator: {
-    height: 3,
-    width: 48,
-    borderRadius: 999,
+    height: 2,
+    width: 44,
     backgroundColor: colors.blue,
   },
   sectionTitle: {
     color: colors.text,
-    fontSize: 20,
-    fontWeight: "800",
+    fontSize: 16,
+    fontWeight: "700",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
   },
   loading: {
     paddingVertical: 40,

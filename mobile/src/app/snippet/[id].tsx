@@ -15,6 +15,7 @@ import CodeBlock from "../../components/CodeBlock";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import EmptyState from "../../components/EmptyState";
 import ScreenHeader from "../../components/ScreenHeader";
+import TechIcon from "../../components/TechIcon";
 import { snippetLanguageColor } from "../../constants/devora";
 import { colors, radii } from "../../constants/theme";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
@@ -38,7 +39,7 @@ export default function SnippetDetailScreen() {
       <View style={styles.container}>
         <ScreenHeader title="Snippet" />
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.blue} />
+          <ActivityIndicator color={colors.text} />
         </View>
       </View>
     );
@@ -52,6 +53,8 @@ export default function SnippetDetailScreen() {
           icon="alert-circle-outline"
           title="Snippet tidak tersedia"
           subtitle="Mungkin sudah dihapus oleh penulisnya."
+          actionLabel="Coba lagi"
+          onAction={() => snippetQuery.refetch()}
         />
       </View>
     );
@@ -86,8 +89,8 @@ export default function SnippetDetailScreen() {
               @{snippet.user.username} · {formatRelativeTime(snippet.createdAt)}
             </Text>
           </Pressable>
-          <View style={[styles.langBadge, { borderColor: `${langColor}66`, backgroundColor: `${langColor}22` }]}>
-            <View style={[styles.langDot, { backgroundColor: langColor }]} />
+          <View style={[styles.langBadge, { borderColor: `${langColor}40`, backgroundColor: `${langColor}1a` }]}>
+            <TechIcon tech={snippet.language} size={13} color={langColor} />
             <Text style={[styles.langText, { color: langColor }]}>{snippet.language}</Text>
           </View>
         </View>
@@ -111,7 +114,7 @@ export default function SnippetDetailScreen() {
           <Pressable
             onPress={snippetActions.toggleLike}
             accessibilityRole="button"
-            accessibilityLabel={snippet.isLiked ? "Unlike snippet" : "Like snippet"}
+            accessibilityLabel={snippet.isLiked ? "Batal suka snippet" : "Suka snippet"}
             style={({ pressed }) => [styles.likeButton, pressed && styles.pressed]}
           >
             <Ionicons
@@ -200,21 +203,15 @@ const styles = StyleSheet.create({
   langBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 9,
+    borderRadius: 6,
+    paddingHorizontal: 8,
     paddingVertical: 4,
-  },
-  langDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
   },
   langText: {
     fontSize: 11,
     fontWeight: "800",
-    textTransform: "uppercase",
   },
   title: {
     color: colors.text,
@@ -237,12 +234,12 @@ const styles = StyleSheet.create({
   },
   tagChip: {
     backgroundColor: colors.blueSoft,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
   tagText: {
-    color: colors.blue,
+    color: colors.textSecondary,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -261,7 +258,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
   },

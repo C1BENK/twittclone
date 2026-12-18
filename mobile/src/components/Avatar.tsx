@@ -55,7 +55,7 @@ const Avatar = ({ user, uri, size = 40, onPress, style }: AvatarProps) => {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${user?.username || "profile"}`}
+      accessibilityLabel={`Buka profil ${user?.username || "pengguna"}`}
       hitSlop={4}
       style={style}
     >

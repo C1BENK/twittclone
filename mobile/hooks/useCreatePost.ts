@@ -84,7 +84,7 @@ export const useCreatePost = () => {
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
     },
     onError: (error) => {
-      showAlert("Could not post", getApiErrorMessage(error, "Failed to create post."));
+      showAlert("Postingan gagal dikirim", getApiErrorMessage(error, "Gagal membuat postingan."));
     },
   });
 
@@ -99,8 +99,8 @@ export const useCreatePost = () => {
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (permission.status !== "granted") {
-      const source = useCamera ? "camera" : "photo library";
-      showAlert("Permission needed", `Please allow access to your ${source}.`);
+      const source = useCamera ? "kamera" : "galeri foto";
+      showAlert("Izin diperlukan", `Izinkan akses ke ${source} dulu ya.`);
       return;
     }
 
@@ -120,7 +120,7 @@ export const useCreatePost = () => {
     if (!asset) return;
 
     if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      showAlert("Image too large", "Please choose an image smaller than 4MB.");
+      showAlert("Gambar terlalu besar", "Pilih gambar yang ukurannya di bawah 4MB.");
       return;
     }
 
@@ -134,7 +134,7 @@ export const useCreatePost = () => {
 
   const createPost = () => {
     if (!content.trim() && !selectedFile) {
-      showAlert("Empty post", "Write something or add an image before posting.");
+      showAlert("Postingan kosong", "Tulis sesuatu atau tambah gambar sebelum posting.");
       return;
     }
 

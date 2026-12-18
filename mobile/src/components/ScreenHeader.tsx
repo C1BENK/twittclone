@@ -24,7 +24,7 @@ const ScreenHeader = ({ title, subtitle, right, showBack = true }: ScreenHeaderP
             onPress={() => router.back()}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel="Kembali"
             style={({ pressed }) => [styles.back, pressed && styles.pressed]}
           >
             <Ionicons name="arrow-back" size={22} color={colors.text} />
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
+    borderRadius: 8,
   },
   titleContainer: {
     flex: 1,

@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Avatar from "../../components/Avatar";
 import CodeBlock from "../../components/CodeBlock";
 import EmptyState from "../../components/EmptyState";
+import TechIcon from "../../components/TechIcon";
 import { getTopicMeta, snippetLanguageColor } from "../../constants/devora";
 import { colors, radii } from "../../constants/theme";
 import { useRooms } from "../../../hooks/useRooms";
@@ -47,15 +48,15 @@ export default function RoomsScreen() {
         accessibilityLabel={`Open room ${item.name}`}
         style={({ pressed }) => [styles.roomCard, pressed && styles.pressed]}
       >
-        <View style={[styles.roomIcon, { backgroundColor: `${meta.color}22`, borderColor: `${meta.color}55` }]}>
-          <Ionicons name={meta.icon} size={22} color={meta.color} />
+        <View style={[styles.roomIcon, { backgroundColor: `${meta.color}1f`, borderColor: `${meta.color}44` }]}>
+          <TechIcon tech={meta.tech} size={22} color={meta.color} />
         </View>
         <View style={styles.roomBody}>
           <View style={styles.roomTitleRow}>
             <Text style={styles.roomName} numberOfLines={1}>
               {item.name}
             </Text>
-            <View style={[styles.topicPill, { borderColor: `${meta.color}66` }]}>
+            <View style={[styles.topicPill, { borderColor: `${meta.color}55` }]}>
               <Text style={[styles.topicPillText, { color: meta.color }]}>#{meta.label}</Text>
             </View>
           </View>
@@ -68,7 +69,7 @@ export default function RoomsScreen() {
             <Ionicons name="chatbubble-ellipses-outline" size={13} color={colors.textSecondary} />
             <Text style={styles.roomMetaText}>{formatCount(item.messagesCount)} pesan</Text>
             <View style={styles.publicDot} />
-            <Text style={styles.roomMetaText}>Public room</Text>
+            <Text style={styles.roomMetaText}>Publik</Text>
           </View>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -88,8 +89,8 @@ export default function RoomsScreen() {
           style={({ pressed }) => [styles.snippetMain, pressed && styles.pressed]}
         >
           <View style={styles.snippetHeader}>
-            <View style={[styles.langBadge, { backgroundColor: `${langColor}22`, borderColor: `${langColor}66` }]}>
-              <View style={[styles.langDot, { backgroundColor: langColor }]} />
+            <View style={[styles.langBadge, { backgroundColor: `${langColor}1a`, borderColor: `${langColor}44` }]}>
+              <TechIcon tech={item.language} size={13} color={langColor} />
               <Text style={[styles.langText, { color: langColor }]}>{item.language}</Text>
             </View>
             <Text style={styles.timeText}>{formatRelativeTime(item.createdAt)}</Text>
@@ -132,7 +133,7 @@ export default function RoomsScreen() {
               onPress={() => snippetsState.toggleLike(item._id)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={item.isLiked ? "Unlike snippet" : "Like snippet"}
+              accessibilityLabel={item.isLiked ? "Batal suka snippet" : "Suka snippet"}
               style={({ pressed }) => [styles.likeButton, pressed && styles.pressed]}
             >
               <Ionicons
@@ -149,7 +150,7 @@ export default function RoomsScreen() {
                 onPress={() => snippetsState.deleteSnippet(item._id)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Delete snippet"
+                accessibilityLabel="Hapus snippet"
                 style={({ pressed }) => [styles.likeButton, pressed && styles.pressed]}
               >
                 <Ionicons name="trash-outline" size={16} color={colors.textSecondary} />
@@ -166,7 +167,10 @@ export default function RoomsScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Rooms</Text>
+        <View style={styles.headerCopy}>
+          <Text style={styles.headerTitle}>Ruang</Text>
+          <Text style={styles.headerSubtitle}>Ngobrol di room atau bagikan potongan kode</Text>
+        </View>
         <Pressable
           onPress={() => router.push(segment === "rooms" ? "/room-new" : "/snippet-new")}
           hitSlop={10}
@@ -174,7 +178,7 @@ export default function RoomsScreen() {
           accessibilityLabel={createLabel}
           style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
         >
-          <Ionicons name="add" size={26} color={colors.text} />
+          <Ionicons name="add" size={22} color={colors.text} />
         </Pressable>
       </View>
 
@@ -217,13 +221,23 @@ export default function RoomsScreen() {
           ListEmptyComponent={
             roomsState.isLoading ? (
               <View style={styles.loading}>
-                <ActivityIndicator color={colors.blue} />
+                <ActivityIndicator color={colors.text} />
               </View>
+            ) : roomsState.error ? (
+              <EmptyState
+                icon="cloud-offline-outline"
+                title="Daftar room gagal dimuat"
+                subtitle="Coba muat ulang sebentar lagi."
+                actionLabel="Coba lagi"
+                onAction={() => roomsState.refetch()}
+              />
             ) : (
               <EmptyState
                 icon="chatbubbles-outline"
                 title="Belum ada room"
-                subtitle="Buat public room pertama untuk komunitas."
+                subtitle="Bikin room publik pertama, lalu ajak orang lain ngobrol di sana."
+                actionLabel="Buat room"
+                onAction={() => router.push("/room-new")}
               />
             )
           }
@@ -251,40 +265,53 @@ export default function RoomsScreen() {
               contentContainerStyle={styles.filterRow}
             >
               {SNIPPET_FILTERS.map((item) => (
-                <Pressable
-                  key={item}
-                  onPress={() => setLanguage(item)}
-                  accessibilityRole="button"
-                  style={[styles.filterChip, language === item && styles.filterChipActive]}
-                >
-                  <Text
-                    style={[
-                      styles.filterChipText,
-                      language === item && styles.filterChipTextActive,
-                    ]}
+                  <Pressable
+                    key={item}
+                    onPress={() => setLanguage(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Filter ${item === "all" ? "semua bahasa" : item}`}
+                    accessibilityState={{ selected: language === item }}
+                    style={[styles.filterChip, language === item && styles.filterChipActive]}
                   >
-                    {item === "all" ? "Semua" : item}
-                  </Text>
-                </Pressable>
+                    {item !== "all" ? <TechIcon tech={item} size={14} /> : null}
+                    <Text
+                      style={[
+                        styles.filterChipText,
+                        language === item && styles.filterChipTextActive,
+                      ]}
+                    >
+                      {item === "all" ? "Semua" : item}
+                    </Text>
+                  </Pressable>
               ))}
             </ScrollView>
           }
           ListEmptyComponent={
             snippetsState.isLoading ? (
               <View style={styles.loading}>
-                <ActivityIndicator color={colors.blue} />
+                <ActivityIndicator color={colors.text} />
               </View>
+            ) : snippetsState.error ? (
+              <EmptyState
+                icon="cloud-offline-outline"
+                title="Snippet gagal dimuat"
+                subtitle="Coba muat ulang atau pilih bahasa lain."
+                actionLabel="Coba lagi"
+                onAction={() => snippetsState.refetch()}
+              />
             ) : (
               <EmptyState
                 icon="code-slash-outline"
                 title="Belum ada snippet"
-                subtitle="Bagikan potongan kode keren pertamamu untuk komunitas."
+                subtitle="Tempel potongan kode yang menurutmu berguna buat orang lain."
+                actionLabel="Bagikan snippet"
+                onAction={() => router.push("/snippet-new")}
               />
             )
           }
           ListFooterComponent={
             snippetsState.isFetchingNextPage ? (
-              <ActivityIndicator color={colors.blue} style={styles.footerLoader} />
+              <ActivityIndicator color={colors.text} style={styles.footerLoader} />
             ) : undefined
           }
           refreshControl={
@@ -311,7 +338,7 @@ export default function RoomsScreen() {
         accessibilityLabel={createLabel}
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
       >
-        <Ionicons name="add" size={28} color={colors.white} />
+        <Ionicons name="add" size={24} color={colors.onAccent} />
       </Pressable>
     </View>
   );
@@ -323,21 +350,31 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    height: 52,
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  headerCopy: {
+    flex: 1,
   },
   headerTitle: {
     color: colors.text,
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 19,
+    fontWeight: "700",
+    letterSpacing: -0.2,
+  },
+  headerSubtitle: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 1,
   },
   headerButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 999,
+    width: 36,
+    height: 36,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -408,7 +445,7 @@ const styles = StyleSheet.create({
   },
   topicPill: {
     borderWidth: 1,
-    borderRadius: 999,
+    borderRadius: 6,
     paddingHorizontal: 7,
     paddingVertical: 1,
   },
@@ -461,8 +498,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 8,
+    borderRadius: 6,
+    paddingHorizontal: 7,
     paddingVertical: 3,
   },
   langDot: {
@@ -544,8 +581,10 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     height: 32,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    flexDirection: "row",
+    gap: 5,
+    paddingHorizontal: 11,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -576,19 +615,19 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    right: 18,
-    bottom: 18,
-    width: 56,
-    height: 56,
-    borderRadius: 999,
+    right: 16,
+    bottom: 16,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 5,
   },
   fabPressed: {
     backgroundColor: colors.bluePressed,

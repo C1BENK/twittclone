@@ -87,10 +87,8 @@ function RootNavigator() {
           name="forum-new"
           options={{ presentation: "modal", animation: "slide_from_bottom" }}
         />
-        <Stack.Screen
-          name="collab-new"
-          options={{ presentation: "modal", animation: "slide_from_bottom" }}
-        />
+        <Stack.Screen name="collab-new" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="contribute" />
       </Stack.Protected>
 
       <Stack.Protected guard={!isAuthed}>

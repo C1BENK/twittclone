@@ -78,7 +78,7 @@ export const useSocialAuth = () => {
     try {
       if (Platform.OS === "web") {
         if (!signIn) {
-          throw new Error("Sign in is still loading. Please try again.");
+          throw new Error("Login masih dimuat. Coba lagi sebentar.");
         }
 
         const callbackUrl = `${window.location.origin}/sso-callback`;
@@ -115,8 +115,8 @@ export const useSocialAuth = () => {
         });
 
         showAlert(
-          "Sign in incomplete",
-          "The provider returned without a session. Make sure this redirect URL is allowed in Clerk: " +
+          "Login belum selesai",
+          "Penyedia login tidak mengirim sesi. Pastikan URL redirect ini diizinkan di Clerk: " +
             redirectUrl
         );
       }
@@ -125,8 +125,8 @@ export const useSocialAuth = () => {
 
       if (error instanceof Error && error.message === "SIGN_IN_TIMEOUT") {
         showAlert(
-          "Sign in timed out",
-          "The browser did not return to the app. Please try again."
+          "Login terlalu lama",
+          "Browser tidak kembali ke aplikasi. Coba lagi ya."
         );
         return;
       }
@@ -137,8 +137,8 @@ export const useSocialAuth = () => {
 
       const provider = strategy === "oauth_google" ? "Google" : "Apple";
       showAlert(
-        "Sign in failed",
-        message || `Could not continue with ${provider}. Please try again.`
+        "Login gagal",
+        message || `Tidak bisa lanjut dengan ${provider}. Coba lagi ya.`
       );
     } finally {
       setLoadingStrategy(null);

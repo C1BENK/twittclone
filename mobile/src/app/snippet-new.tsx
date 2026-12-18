@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import TechIcon from "../components/TechIcon";
 import { CODE_LANGUAGES } from "../constants/devora";
 import { colors, radii } from "../constants/theme";
 import { useCreateSnippet } from "../../hooks/useSnippets";
@@ -74,7 +75,7 @@ export default function NewSnippetScreen() {
           <Pressable
             onPress={goBack}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel="Tutup"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
           >
             <Ionicons name="close" size={22} color={colors.text} />
@@ -92,7 +93,7 @@ export default function NewSnippetScreen() {
             ]}
           >
             {createSnippet.isPending ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
               <Text style={styles.shareButtonText}>Bagikan</Text>
             )}
@@ -133,8 +134,11 @@ export default function NewSnippetScreen() {
               key={item}
               onPress={() => setLanguage(item)}
               accessibilityRole="button"
+              accessibilityLabel={`Bahasa ${item}`}
+              accessibilityState={{ selected: language === item }}
               style={[styles.langChip, language === item && styles.langChipActive]}
             >
+              <TechIcon tech={item} size={14} />
               <Text style={[styles.langText, language === item && styles.langTextActive]}>{item}</Text>
             </Pressable>
           ))}
@@ -189,7 +193,7 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: -8,
@@ -201,7 +205,7 @@ const styles = StyleSheet.create({
   },
   shareButton: {
     backgroundColor: colors.blue,
-    borderRadius: 999,
+    borderRadius: 10,
     height: 32,
     minWidth: 78,
     paddingHorizontal: 14,
@@ -209,10 +213,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   shareButtonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   shareButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -244,9 +248,12 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   langChip: {
-    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -258,7 +265,7 @@ const styles = StyleSheet.create({
   langText: {
     color: colors.textSecondary,
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   langTextActive: {
     color: colors.text,

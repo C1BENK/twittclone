@@ -6,6 +6,21 @@ mongoose.set("strictQuery", true);
 
 let connectionPromise = null;
 let listenersRegistered = false;
+let legacyNotificationIndexChecked = false;
+
+// Older deployments created a unique index on (from, to, type, post, comment)
+// that blocked a second reply notification between the same two users. Drop it
+// once per process so thread and room replies can each get a notification.
+const dropLegacyNotificationIndex = async () => {
+  if (legacyNotificationIndexChecked) return;
+  legacyNotificationIndexChecked = true;
+
+  try {
+    await mongoose.connection.collection("notifications").dropIndex("unique_notification");
+  } catch {
+    // Index was already removed or never created in this database.
+  }
+};
 
 // Connects once and caches the in-flight/ready connection. This matters on
 // serverless (Vercel): the same warm instance must reuse one connection
@@ -38,7 +53,8 @@ export const connectDB = () => {
       serverSelectionTimeoutMS: 10000,
       socketTimeoutMS: 45000,
     })
-    .then((connection) => {
+    .then(async (connection) => {
+      await dropLegacyNotificationIndex();
       console.log(
         `MongoDB connected: ${connection.connection.host}/${connection.connection.name}`
       );

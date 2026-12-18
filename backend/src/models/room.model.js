@@ -31,7 +31,7 @@ const roomSchema = new mongoose.Schema(
     },
     accent: {
       type: String,
-      default: "#7c5cff",
+      default: "#a1a1aa",
     },
     icon: {
       type: String,

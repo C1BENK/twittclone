@@ -20,6 +20,7 @@ import CodeBlock from "../../components/CodeBlock";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import EmptyState from "../../components/EmptyState";
 import ScreenHeader from "../../components/ScreenHeader";
+import TechIcon from "../../components/TechIcon";
 import { getTopicMeta } from "../../constants/devora";
 import { colors, radii } from "../../constants/theme";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
@@ -62,6 +63,7 @@ export default function RoomChatScreen() {
   const [code, setCode] = useState("");
   const [language, setLanguage] = useState("javascript");
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [replyTarget, setReplyTarget] = useState<RoomMessage | null>(null);
 
   const listRef = useRef<FlatList<RoomMessage>>(null);
   const lastMessageIdRef = useRef<string | null>(null);
@@ -102,9 +104,11 @@ export default function RoomChatScreen() {
         content: content.trim(),
         code: codeMode ? code.trim() : "",
         language: codeMode && code.trim() ? language : "",
+        replyTo: replyTarget?._id,
       });
       setContent("");
       setCode("");
+      setReplyTarget(null);
     } catch {
       // The hook already surfaces the error; keep the draft for retry.
     }
@@ -112,6 +116,8 @@ export default function RoomChatScreen() {
 
   const renderMessage = ({ item }: { item: RoomMessage }) => {
     const isOwn = item.user._id === currentUser?._id;
+    const replyPreview =
+      item.replyTo && typeof item.replyTo === "object" ? item.replyTo : null;
 
     return (
       <View style={[styles.messageRow, isOwn && styles.messageRowOwn]}>
@@ -131,18 +137,38 @@ export default function RoomChatScreen() {
               </Text>
             </Pressable>
             <Text style={styles.messageTime}>{formatRelativeTime(item.createdAt)}</Text>
+            <Pressable
+              onPress={() => setReplyTarget(item)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Balas pesan ${item.user.username}`}
+              style={({ pressed }) => [styles.deleteMessageButton, pressed && styles.pressed]}
+            >
+              <Ionicons name="arrow-undo-outline" size={14} color={colors.textMuted} />
+            </Pressable>
             {isOwn ? (
               <Pressable
                 onPress={() => setDeleteTarget(item._id)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel="Delete message"
+                accessibilityLabel="Hapus pesan"
                 style={({ pressed }) => [styles.deleteMessageButton, pressed && styles.pressed]}
               >
                 <Ionicons name="trash-outline" size={13} color={colors.textMuted} />
               </Pressable>
             ) : null}
           </View>
+
+          {replyPreview ? (
+            <View style={styles.quoteBox}>
+              <Text style={styles.quoteName} numberOfLines={1}>
+                @{replyPreview.user?.username ?? "pengguna"}
+              </Text>
+              <Text style={styles.quoteText} numberOfLines={2}>
+                {replyPreview.content || replyPreview.code || "Pesan"}
+              </Text>
+            </View>
+          ) : null}
 
           {item.content ? <Text style={styles.messageContent}>{item.content}</Text> : null}
           {item.code ? <CodeBlock code={item.code} language={item.language} /> : null}
@@ -160,7 +186,7 @@ export default function RoomChatScreen() {
         title={room?.name ?? "Room"}
         subtitle={
           room
-            ? `${topicMeta.label} · ${room.messagesCount} pesan · Public room`
+            ? `${topicMeta.label} · ${room.messagesCount} pesan · Publik`
             : isLoading
               ? "Memuat..."
               : undefined
@@ -169,13 +195,15 @@ export default function RoomChatScreen() {
 
       {roomQuery.isLoading ? (
         <View style={styles.centered}>
-          <ActivityIndicator color={colors.blue} />
+          <ActivityIndicator color={colors.text} />
         </View>
       ) : roomQuery.error || !room ? (
         <EmptyState
           icon="alert-circle-outline"
           title="Room tidak ditemukan"
           subtitle="Room mungkin sudah dihapus atau tautannya salah."
+          actionLabel="Coba lagi"
+          onAction={() => roomQuery.refetch()}
         />
       ) : (
         <>
@@ -193,7 +221,7 @@ export default function RoomChatScreen() {
                   style={({ pressed }) => [styles.olderButton, pressed && styles.pressed]}
                 >
                   {isFetchingNextPage ? (
-                    <ActivityIndicator size="small" color={colors.blue} />
+                    <ActivityIndicator size="small" color={colors.text} />
                   ) : (
                     <Text style={styles.olderButtonText}>Muat pesan sebelumnya</Text>
                   )}
@@ -203,13 +231,13 @@ export default function RoomChatScreen() {
             ListEmptyComponent={
               isLoading ? (
                 <View style={styles.centered}>
-                  <ActivityIndicator color={colors.blue} />
+                  <ActivityIndicator color={colors.text} />
                 </View>
               ) : (
                 <EmptyState
                   icon="chatbubbles-outline"
-                  title={`Mulai diskusi di ${room.name}`}
-                  subtitle="Belum ada pesan. Jadilah yang pertama menyapa!"
+                  title={`Belum ada pesan di ${room.name}`}
+                  subtitle="Buka topik atau tempel potongan kode pertama buat room ini."
                 />
               )
             }
@@ -217,6 +245,28 @@ export default function RoomChatScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           />
+
+          {replyTarget ? (
+            <View style={styles.replyBar}>
+              <View style={styles.replyBarCopy}>
+                <Text style={styles.replyBarLabel} numberOfLines={1}>
+                  Membalas @{replyTarget.user.username}
+                </Text>
+                <Text style={styles.replyBarText} numberOfLines={1}>
+                  {replyTarget.content || replyTarget.code || "Pesan"}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setReplyTarget(null)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Batalkan balasan"
+                style={({ pressed }) => [styles.replyBarClose, pressed && styles.pressed]}
+              >
+                <Ionicons name="close" size={16} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
 
           {codeMode ? (
             <View style={styles.codePanel}>
@@ -230,8 +280,11 @@ export default function RoomChatScreen() {
                     key={item}
                     onPress={() => setLanguage(item)}
                     accessibilityRole="button"
+                    accessibilityLabel={`Bahasa ${item}`}
+                    accessibilityState={{ selected: language === item }}
                     style={[styles.langChip, language === item && styles.langChipActive]}
                   >
+                    <TechIcon tech={item} size={12} />
                     <Text
                       style={[
                         styles.langChipText,
@@ -272,7 +325,7 @@ export default function RoomChatScreen() {
               <Ionicons
                 name="code-slash"
                 size={20}
-                color={codeMode ? colors.white : colors.textSecondary}
+                color={codeMode ? colors.onAccent : colors.textSecondary}
               />
             </Pressable>
 
@@ -290,7 +343,7 @@ export default function RoomChatScreen() {
               onPress={handleSend}
               disabled={!canSend}
               accessibilityRole="button"
-              accessibilityLabel="Send message"
+              accessibilityLabel="Kirim pesan"
               style={({ pressed }) => [
                 styles.sendButton,
                 !canSend && styles.sendButtonDisabled,
@@ -298,9 +351,9 @@ export default function RoomChatScreen() {
               ]}
             >
               {isSending ? (
-                <ActivityIndicator size="small" color={colors.white} />
+                <ActivityIndicator size="small" color={colors.onAccent} />
               ) : (
-                <Ionicons name="send" size={17} color={colors.white} />
+                <Ionicons name="send" size={17} color={colors.onAccent} />
               )}
             </Pressable>
           </View>
@@ -344,7 +397,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 14,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -409,6 +462,56 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginTop: 4,
   },
+  quoteBox: {
+    marginTop: 6,
+    paddingLeft: 8,
+    paddingVertical: 4,
+    borderLeftWidth: 2,
+    borderLeftColor: colors.border,
+    backgroundColor: colors.blueSoft,
+    borderRadius: 4,
+  },
+  quoteName: {
+    color: colors.textSecondary,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  quoteText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 1,
+  },
+  replyBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  replyBarCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  replyBarLabel: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  replyBarText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    marginTop: 1,
+  },
+  replyBarClose: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   codePanel: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
@@ -420,9 +523,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   langChip: {
-    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -467,7 +573,7 @@ const styles = StyleSheet.create({
   codeToggle: {
     width: 40,
     height: 40,
-    borderRadius: 999,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: "center",
@@ -482,10 +588,10 @@ const styles = StyleSheet.create({
     minHeight: 40,
     maxHeight: 120,
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 20,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingTop: 9,
     paddingBottom: 9,
     color: colors.text,
@@ -494,7 +600,7 @@ const styles = StyleSheet.create({
   sendButton: {
     width: 40,
     height: 40,
-    borderRadius: 999,
+    borderRadius: 10,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",

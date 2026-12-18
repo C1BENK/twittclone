@@ -11,6 +11,7 @@ import { apiLimiter } from "./middleware/rateLimit.middleware.js";
 import adminRoutes from "./routes/admin.route.js";
 import collabRoutes from "./routes/collab.route.js";
 import commentRoutes from "./routes/comment.route.js";
+import contributionRoutes from "./routes/contribution.route.js";
 import forumRoutes from "./routes/forum.route.js";
 import notificationRoutes from "./routes/notification.route.js";
 import postRoutes from "./routes/post.route.js";
@@ -74,6 +75,7 @@ app.use("/api/rooms", roomRoutes);
 app.use("/api/snippets", snippetRoutes);
 app.use("/api/forum", forumRoutes);
 app.use("/api/collab", collabRoutes);
+app.use("/api/contributions", contributionRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

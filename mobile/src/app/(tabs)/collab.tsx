@@ -25,7 +25,7 @@ import type { Collab } from "../../../utils/types";
 type Filter = "open" | "all";
 
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: "open", label: "Open" },
+  { value: "open", label: "Buka" },
   { value: "all", label: "Semua" },
 ];
 
@@ -74,7 +74,7 @@ export default function CollabScreen() {
           <View style={[styles.statusPill, isClosed ? styles.statusClosed : styles.statusOpen]}>
             <View style={[styles.statusDot, { backgroundColor: isClosed ? colors.textMuted : colors.repost }]} />
             <Text style={[styles.statusText, { color: isClosed ? colors.textSecondary : colors.repost }]}>
-              {isClosed ? "Ditutup" : "Open"}
+              {isClosed ? "Ditutup" : "Buka"}
             </Text>
           </View>
           <Text style={styles.timeText}>{formatRelativeTime(item.createdAt)}</Text>
@@ -187,7 +187,7 @@ export default function CollabScreen() {
                 <Ionicons
                   name={item.isInterested ? "checkmark" : "hand-left-outline"}
                   size={14}
-                  color={item.isInterested ? colors.white : colors.blue}
+                  color={item.isInterested ? colors.onAccent : colors.text}
                 />
                 <Text
                   style={[
@@ -195,7 +195,7 @@ export default function CollabScreen() {
                     item.isInterested && styles.interestButtonTextActive,
                   ]}
                 >
-                  {item.isInterested ? "Tertarik" : "Tertarik"}
+                  {item.isInterested ? "Tertarik" : "Saya tertarik"}
                 </Text>
               </Pressable>
             )}
@@ -236,19 +236,19 @@ export default function CollabScreen() {
         ListEmptyComponent={
           isLoading ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={colors.blue} />
+              <ActivityIndicator color={colors.text} />
             </View>
           ) : (
             <EmptyState
               icon="git-network-outline"
-              title={filter === "open" ? "Belum ada proyek open" : "Belum ada proyek kolaborasi"}
-              subtitle="Bagikan ide proyekmu dan temukan partner yang cocok untuk membangunnya bersama."
+              title={filter === "open" ? "Belum ada proyek yang buka" : "Belum ada proyek kolaborasi"}
+              subtitle="Ceritakan ide proyekmu dan peran yang masih kosong, biar orang tahu harus bantu di bagian mana."
             />
           )
         }
         ListFooterComponent={
           isFetchingNextPage ? (
-            <ActivityIndicator color={colors.blue} style={styles.footerLoader} />
+            <ActivityIndicator color={colors.text} style={styles.footerLoader} />
           ) : undefined
         }
         refreshControl={
@@ -274,7 +274,7 @@ export default function CollabScreen() {
         accessibilityLabel="Buat proyek kolaborasi"
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
       >
-        <Ionicons name="add" size={28} color={colors.white} />
+        <Ionicons name="add" size={24} color={colors.onAccent} />
       </Pressable>
 
       <ConfirmDialog
@@ -306,13 +306,14 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: colors.text,
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 19,
+    fontWeight: "700",
+    letterSpacing: -0.2,
   },
   headerSubtitle: {
     color: colors.textSecondary,
-    fontSize: 13,
-    marginTop: 2,
+    fontSize: 12,
+    marginTop: 1,
   },
   filterRow: {
     flexDirection: "row",
@@ -322,8 +323,8 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     height: 32,
-    paddingHorizontal: 16,
-    borderRadius: 999,
+    paddingHorizontal: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -363,7 +364,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    borderRadius: 999,
+    borderRadius: 6,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderWidth: 1,
@@ -423,10 +424,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     borderWidth: 1,
-    borderColor: "rgba(124,92,255,0.45)",
+    borderColor: colors.border,
     backgroundColor: colors.blueSoft,
-    borderRadius: 999,
-    paddingHorizontal: 10,
+    borderRadius: 6,
+    paddingHorizontal: 9,
     paddingVertical: 4,
   },
   roleText: {
@@ -513,7 +514,7 @@ const styles = StyleSheet.create({
   ownerButton: {
     width: 34,
     height: 34,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceElevated,
@@ -526,7 +527,7 @@ const styles = StyleSheet.create({
     gap: 5,
     height: 34,
     paddingHorizontal: 12,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.blue,
     backgroundColor: "transparent",
@@ -538,12 +539,12 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   interestButtonText: {
-    color: colors.blue,
+    color: colors.text,
     fontSize: 13,
     fontWeight: "700",
   },
   interestButtonTextActive: {
-    color: colors.white,
+    color: colors.onAccent,
   },
   loading: {
     paddingVertical: 48,
@@ -557,19 +558,19 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    right: 18,
-    bottom: 18,
-    width: 56,
-    height: 56,
-    borderRadius: 999,
+    right: 16,
+    bottom: 16,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 5,
   },
   fabPressed: {
     backgroundColor: colors.bluePressed,

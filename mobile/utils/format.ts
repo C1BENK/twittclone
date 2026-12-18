@@ -37,7 +37,7 @@ export const getDisplayName = (user?: {
 } | null) => {
   if (!user) return "Unknown";
   const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
-  return fullName || user.username || "Unknown";
+  return fullName || user.username || "Pengguna";
 };
 
 export const getInitials = (

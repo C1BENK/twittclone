@@ -49,7 +49,39 @@ export type Comment = {
   updatedAt?: string;
 };
 
-export type NotificationType = "like" | "comment" | "follow" | "follow_request";
+export type NotificationType =
+  | "like"
+  | "comment"
+  | "follow"
+  | "follow_request"
+  | "thread_reply"
+  | "room_reply";
+
+export type NotificationThreadPreview = {
+  _id: string;
+  title: string;
+  category?: string;
+  createdAt: string;
+};
+
+export type NotificationThreadReplyPreview = {
+  _id: string;
+  body: string;
+  createdAt: string;
+};
+
+export type NotificationRoomPreview = {
+  _id: string;
+  name: string;
+  slug: string;
+};
+
+export type NotificationRoomMessagePreview = {
+  _id: string;
+  content: string;
+  code?: string;
+  createdAt: string;
+};
 
 export type Notification = {
   _id: string;
@@ -58,8 +90,29 @@ export type Notification = {
   from: User;
   post: Pick<Post, "_id" | "content" | "image" | "createdAt"> | null;
   comment: Pick<Comment, "_id" | "content" | "createdAt"> | null;
+  thread?: NotificationThreadPreview | null;
+  threadReply?: NotificationThreadReplyPreview | null;
+  room?: NotificationRoomPreview | null;
+  roomMessage?: NotificationRoomMessagePreview | null;
+  roomSlug?: string | null;
   createdAt: string;
 };
+
+export type ContributionCategory = "ui" | "fitur" | "bug" | "lainnya";
+
+export type Contribution = {
+  _id: string;
+  title: string;
+  body: string;
+  category: ContributionCategory;
+  user: User;
+  votesCount: number;
+  isVoted: boolean;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+export type ContributionsResponse = PaginatedResponse<Contribution, "contributions">;
 
 export type Pagination = {
   page: number;
@@ -93,6 +146,13 @@ export type Room = {
   updatedAt?: string;
 };
 
+export type RoomMessageReply = {
+  _id: string;
+  content: string;
+  code?: string;
+  user?: User | null;
+};
+
 export type RoomMessage = {
   _id: string;
   room: string;
@@ -100,6 +160,7 @@ export type RoomMessage = {
   content: string;
   code: string;
   language: string;
+  replyTo?: RoomMessageReply | null;
   createdAt: string;
 };
 

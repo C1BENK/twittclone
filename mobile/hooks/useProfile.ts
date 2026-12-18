@@ -126,7 +126,7 @@ export const useProfile = () => {
       queryClient.invalidateQueries({ queryKey: ["userPosts", user.username] });
     },
     onError: (error: unknown) => {
-      showAlert("Could not update profile", getApiErrorMessage(error));
+      showAlert("Profil gagal diperbarui", getApiErrorMessage(error));
     },
   });
 
@@ -136,7 +136,7 @@ export const useProfile = () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (permission.status !== "granted") {
-      showAlert("Permission needed", "Please allow access to your photo library.");
+      showAlert("Izin diperlukan", "Izinkan akses ke galeri foto dulu ya.");
       return;
     }
 
@@ -151,7 +151,7 @@ export const useProfile = () => {
     if (!asset) return;
 
     if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      showAlert("Image too large", "Please choose an image smaller than 4MB.");
+      showAlert("Gambar terlalu besar", "Pilih gambar yang ukurannya di bawah 4MB.");
       return;
     }
 
@@ -167,7 +167,7 @@ export const useProfile = () => {
       queryClient.setQueryData<User>(["currentUser"], user);
       queryClient.invalidateQueries({ queryKey: ["userProfile", user.username] });
     } catch (error) {
-      showAlert("Could not upload image", getApiErrorMessage(error, "Failed to upload image."));
+      showAlert("Gambar gagal diunggah", getApiErrorMessage(error, "Unggah gambar gagal. Coba lagi."));
     } finally {
       setUploadingField(null);
     }

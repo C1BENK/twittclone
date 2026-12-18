@@ -17,7 +17,7 @@ const FollowButton = ({
   loading,
   compact = false,
 }: FollowButtonProps) => {
-  const label = requested ? "Requested" : isFollowing ? "Following" : "Follow";
+  const label = requested ? "Diminta" : isFollowing ? "Mengikuti" : "Ikuti";
   const outlined = isFollowing || requested;
 
   return (
@@ -25,7 +25,10 @@ const FollowButton = ({
       onPress={onPress}
       disabled={loading}
       accessibilityRole="button"
-      accessibilityLabel={requested ? "Cancel follow request" : label}
+      accessibilityLabel={
+        requested ? "Batalkan permintaan mengikuti" : isFollowing ? "Berhenti mengikuti" : "Ikuti"
+      }
+      accessibilityState={{ disabled: loading, busy: loading }}
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compact : styles.regular,
@@ -34,7 +37,7 @@ const FollowButton = ({
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={outlined ? colors.text : colors.black} />
+        <ActivityIndicator size="small" color={outlined ? colors.text : colors.onAccent} />
       ) : (
         <Text
           style={[
@@ -54,7 +57,7 @@ const styles = StyleSheet.create({
   button: {
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radii.full,
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   regular: {
@@ -83,7 +86,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   followLabel: {
-    color: colors.black,
+    color: colors.onAccent,
   },
   followingLabel: {
     color: colors.text,

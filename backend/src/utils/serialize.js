@@ -75,13 +75,27 @@ export const serializeRoom = (room) => {
   };
 };
 
+const serializeReplyPreview = (reply) => {
+  if (!reply || typeof reply !== "object") return reply ?? null;
+
+  const { _id, content, code, user } = asPlainObject(reply);
+
+  return {
+    _id,
+    content,
+    code,
+    user: user && typeof user === "object" ? serializeUser(user) : null,
+  };
+};
+
 export const serializeRoomMessage = (message) => {
   const raw = asPlainObject(message);
-  const { __v, user, ...fields } = raw;
+  const { __v, user, replyTo, ...fields } = raw;
 
   return {
     ...fields,
     user: user ? serializeUser(user) : null,
+    replyTo: serializeReplyPreview(replyTo),
   };
 };
 
@@ -137,9 +151,31 @@ export const serializeCollab = (collab, currentUserId) => {
   };
 };
 
+export const serializeContribution = (contribution, currentUserId) => {
+  const raw = asPlainObject(contribution);
+  const { __v, votes = [], user, ...fields } = raw;
+
+  return {
+    ...fields,
+    user: user ? serializeUser(user) : null,
+    votesCount: raw.votesCount ?? votes.length,
+    isVoted: currentUserId ? votes.some((id) => isSameId(id, currentUserId)) : false,
+  };
+};
+
 export const serializeNotification = (notification) => {
   const raw = asPlainObject(notification);
-  const { __v, from, post, comment, ...fields } = raw;
+  const {
+    __v,
+    from,
+    post,
+    comment,
+    thread,
+    threadReply,
+    room,
+    roomMessage,
+    ...fields
+  } = raw;
 
   return {
     ...fields,
@@ -157,6 +193,36 @@ export const serializeNotification = (notification) => {
           _id: comment._id,
           content: comment.content,
           createdAt: comment.createdAt,
+        }
+      : null,
+    thread: thread
+      ? {
+          _id: thread._id,
+          title: thread.title,
+          category: thread.category,
+          createdAt: thread.createdAt,
+        }
+      : null,
+    threadReply: threadReply
+      ? {
+          _id: threadReply._id,
+          body: threadReply.body,
+          createdAt: threadReply.createdAt,
+        }
+      : null,
+    room: room
+      ? {
+          _id: room._id,
+          name: room.name,
+          slug: room.slug,
+        }
+      : null,
+    roomMessage: roomMessage
+      ? {
+          _id: roomMessage._id,
+          content: roomMessage.content,
+          code: roomMessage.code,
+          createdAt: roomMessage.createdAt,
         }
       : null,
   };

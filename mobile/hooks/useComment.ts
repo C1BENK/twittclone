@@ -25,7 +25,7 @@ export const useComments = (postId: string) => {
       queryClient.invalidateQueries({ queryKey: ["userPosts"] });
     },
     onError: (error) => {
-      showAlert("Could not reply", getApiErrorMessage(error));
+      showAlert("Balasan gagal dikirim", getApiErrorMessage(error));
     },
   });
 
@@ -35,7 +35,7 @@ export const useComments = (postId: string) => {
       queryClient.invalidateQueries({ queryKey: ["comments", postId] });
     },
     onError: (error) => {
-      showAlert("Could not update like", getApiErrorMessage(error));
+      showAlert("Gagal memperbarui suka", getApiErrorMessage(error));
     },
   });
 
@@ -47,13 +47,13 @@ export const useComments = (postId: string) => {
       queryClient.invalidateQueries({ queryKey: ["posts"] });
     },
     onError: (error) => {
-      showAlert("Could not delete reply", getApiErrorMessage(error));
+      showAlert("Balasan gagal dihapus", getApiErrorMessage(error));
     },
   });
 
   const replyToPost = (content: string, onSuccess?: () => void) => {
     if (!content.trim()) {
-      showAlert("Empty reply", "Write something before replying.");
+      showAlert("Balasan kosong", "Tulis sesuatu dulu sebelum membalas.");
       return;
     }
 

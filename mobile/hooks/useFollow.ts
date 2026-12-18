@@ -45,7 +45,7 @@ export const useFollow = (username?: string) => {
       queryClient.invalidateQueries({ queryKey: ["posts", "following"] });
     },
     onError: (error) => {
-      showAlert("Could not update follow", getApiErrorMessage(error));
+      showAlert("Gagal memperbarui status ikuti", getApiErrorMessage(error));
     },
   });
 };
@@ -69,7 +69,7 @@ export const useFollowRequestActions = () => {
     mutationFn: (userId: string) => userApi.acceptFollowRequest(api, userId),
     onSuccess: invalidateFollowState,
     onError: (error) => {
-      showAlert("Could not accept request", getApiErrorMessage(error));
+      showAlert("Gagal menerima permintaan", getApiErrorMessage(error));
     },
   });
 
@@ -77,7 +77,7 @@ export const useFollowRequestActions = () => {
     mutationFn: (userId: string) => userApi.declineFollowRequest(api, userId),
     onSuccess: invalidateFollowState,
     onError: (error) => {
-      showAlert("Could not decline request", getApiErrorMessage(error));
+      showAlert("Gagal menolak permintaan", getApiErrorMessage(error));
     },
   });
 

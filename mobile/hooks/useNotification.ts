@@ -72,7 +72,7 @@ export const useNotifications = () => {
       if (context?.previous) {
         queryClient.setQueryData(["notifications"], context.previous);
       }
-      showAlert("Could not remove notification", getApiErrorMessage(error));
+      showAlert("Notifikasi gagal dihapus", getApiErrorMessage(error));
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });

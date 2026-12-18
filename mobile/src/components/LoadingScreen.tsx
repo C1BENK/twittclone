@@ -6,7 +6,7 @@ import XLogo from "./XLogo";
 const LoadingScreen = () => (
   <View style={styles.container}>
     <XLogo size={44} />
-    <ActivityIndicator color={colors.blue} style={styles.spinner} />
+    <ActivityIndicator color={colors.text} style={styles.spinner} />
   </View>
 );
 

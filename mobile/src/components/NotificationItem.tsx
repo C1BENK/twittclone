@@ -2,9 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import Avatar from "./Avatar";
-import { colors } from "../constants/theme";
+import { colors, radii } from "../constants/theme";
 import { formatRelativeTime, getDisplayName } from "../../utils/format";
-import type { Notification } from "../../utils/types";
+import type { Notification, NotificationType } from "../../utils/types";
 
 type NotificationItemProps = {
   notification: Notification;
@@ -14,14 +14,30 @@ type NotificationItemProps = {
   onDeclineRequest?: () => void;
 };
 
-const notificationMeta = {
-  like: { icon: "heart" as const, color: colors.like, action: "liked your post" },
-  comment: { icon: "chatbubble" as const, color: colors.blue, action: "replied to your post" },
-  follow: { icon: "person-add" as const, color: colors.blue, action: "followed you" },
+type NotificationMeta = {
+  icon: keyof typeof Ionicons.glyphMap;
+  color: string;
+  action: string;
+};
+
+const notificationMeta: Record<NotificationType, NotificationMeta> = {
+  like: { icon: "heart", color: colors.like, action: "menyukai postinganmu" },
+  comment: { icon: "chatbubble", color: colors.text, action: "membalas postinganmu" },
+  follow: { icon: "person-add", color: colors.repost, action: "mulai mengikuti kamu" },
   follow_request: {
-    icon: "person-add" as const,
-    color: colors.blue,
-    action: "requested to follow you",
+    icon: "person-add",
+    color: colors.warning,
+    action: "minta izin mengikuti kamu",
+  },
+  thread_reply: {
+    icon: "chatbubble-ellipses",
+    color: colors.repost,
+    action: "membalas diskusimu",
+  },
+  room_reply: {
+    icon: "chatbubbles",
+    color: colors.repost,
+    action: "membalas pesanmu di room",
   },
 };
 
@@ -32,62 +48,75 @@ const NotificationItem = ({
   onAcceptRequest,
   onDeclineRequest,
 }: NotificationItemProps) => {
-  const meta = notificationMeta[notification.type];
+  const meta = notificationMeta[notification.type] ?? notificationMeta.follow;
   const isReplyLike = notification.type === "like" && Boolean(notification.comment);
-  const action = isReplyLike ? "liked your reply" : meta.action;
+  const action = isReplyLike ? "menyukai balasanmu" : meta.action;
 
   const isFollowRequest =
     notification.type === "follow_request" && Boolean(onAcceptRequest && onDeclineRequest);
 
+  const previewText =
+    notification.threadReply?.body ||
+    notification.roomMessage?.content ||
+    notification.roomMessage?.code ||
+    notification.comment?.content ||
+    notification.thread?.title ||
+    notification.post?.content ||
+    "";
+
   return (
-    // Plain View row: the delete (and request action) Pressables must not
-    // be nested inside the row Pressable (invalid nested <button> on web).
     <View style={[styles.outer, !notification.read && styles.unread]}>
       <View style={styles.row}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel="Open notification"
-        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
-      >
-        <View style={styles.iconColumn}>
-          <Ionicons name={meta.icon} size={20} color={meta.color} />
-        </View>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Buka notifikasi dari ${notification.from.username}`}
+          style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+        >
+          <View style={styles.iconColumn}>
+            <Ionicons name={meta.icon} size={18} color={meta.color} />
+          </View>
 
-        <Avatar user={notification.from} size={32} />
+          <Avatar user={notification.from} size={32} />
 
-        <View style={styles.body}>
-          <Text style={styles.text}>
-            <Text style={styles.name}>{getDisplayName(notification.from)}</Text>
-            {notification.from.verified ? (
-              <Ionicons name="checkmark-circle" size={14} color={colors.blue} />
+          <View style={styles.body}>
+            <Text style={styles.text}>
+              <Text style={styles.name}>{getDisplayName(notification.from)}</Text>
+              <Text style={styles.username}> @{notification.from.username}</Text>
+              <Text style={styles.action}> {action}</Text>
+            </Text>
+
+            {notification.thread?.title ? (
+              <Text style={styles.context} numberOfLines={1}>
+                {notification.thread.title}
+              </Text>
             ) : null}
-            <Text style={styles.action}> {action}</Text>
-          </Text>
 
-          {notification.comment ? (
-            <Text style={styles.preview} numberOfLines={2}>
-              {notification.comment.content}
-            </Text>
-          ) : notification.post?.content ? (
-            <Text style={styles.preview} numberOfLines={1}>
-              {notification.post.content}
-            </Text>
-          ) : null}
+            {notification.room?.name ? (
+              <Text style={styles.context} numberOfLines={1}>
+                Room {notification.room.name}
+              </Text>
+            ) : null}
 
-          <Text style={styles.time}>{formatRelativeTime(notification.createdAt)}</Text>
-        </View>
-      </Pressable>
+            {previewText ? (
+              <Text style={styles.preview} numberOfLines={2}>
+                {previewText}
+              </Text>
+            ) : null}
 
-      <Pressable
-        onPress={onDelete}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel="Delete notification"
-        style={({ pressed }) => [styles.delete, pressed && styles.deletePressed]}
-      >
-        <Ionicons name="close" size={16} color={colors.textSecondary} />
-      </Pressable>
+            <Text style={styles.time}>{formatRelativeTime(notification.createdAt)}</Text>
+          </View>
+        </Pressable>
+
+        <Pressable
+          onPress={onDelete}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Hapus notifikasi"
+          style={({ pressed }) => [styles.delete, pressed && styles.deletePressed]}
+        >
+          <Ionicons name="close" size={16} color={colors.textMuted} />
+        </Pressable>
       </View>
 
       {isFollowRequest ? (
@@ -95,7 +124,7 @@ const NotificationItem = ({
           <Pressable
             onPress={onDeclineRequest}
             accessibilityRole="button"
-            accessibilityLabel="Decline follow request"
+            accessibilityLabel="Tolak permintaan mengikuti"
             style={({ pressed }) => [styles.declineButton, pressed && styles.pressed]}
           >
             <Text style={styles.declineText}>Tolak</Text>
@@ -103,7 +132,7 @@ const NotificationItem = ({
           <Pressable
             onPress={onAcceptRequest}
             accessibilityRole="button"
-            accessibilityLabel="Accept follow request"
+            accessibilityLabel="Terima permintaan mengikuti"
             style={({ pressed }) => [styles.acceptButton, pressed && styles.pressed]}
           >
             <Text style={styles.acceptText}>Terima</Text>
@@ -120,49 +149,15 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     backgroundColor: colors.background,
   },
+  unread: {
+    backgroundColor: colors.blueSoft,
+  },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 10,
-  },
-  requestActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  declineButton: {
-    height: 34,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  declineText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  acceptButton: {
-    height: 34,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  acceptText: {
-    color: colors.black,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  unread: {
-    backgroundColor: colors.blueSoft,
   },
   main: {
     flex: 1,
@@ -172,10 +167,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   pressed: {
-    backgroundColor: colors.surfaceElevated,
+    opacity: 0.75,
   },
   iconColumn: {
-    width: 22,
+    width: 20,
     paddingTop: 6,
     alignItems: "center",
   },
@@ -185,36 +180,80 @@ const styles = StyleSheet.create({
   },
   text: {
     color: colors.text,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 19,
   },
   name: {
     fontWeight: "700",
   },
+  username: {
+    color: colors.textMuted,
+    fontSize: 13,
+  },
   action: {
+    color: colors.textSecondary,
+  },
+  context: {
     color: colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 3,
   },
   preview: {
     color: colors.textSecondary,
-    fontSize: 14,
+    fontSize: 13,
     lineHeight: 18,
     marginTop: 2,
   },
   time: {
-    color: colors.textSecondary,
-    fontSize: 13,
+    color: colors.textMuted,
+    fontSize: 12,
     marginTop: 4,
   },
   delete: {
     width: 26,
     height: 26,
-    borderRadius: 999,
+    borderRadius: radii.sm,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
   },
   deletePressed: {
     backgroundColor: colors.surfaceElevated,
+  },
+  requestActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  declineButton: {
+    height: 32,
+    paddingHorizontal: 14,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  declineText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  acceptButton: {
+    height: 32,
+    paddingHorizontal: 14,
+    borderRadius: radii.sm,
+    backgroundColor: colors.blue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  acceptText: {
+    color: colors.onAccent,
+    fontSize: 13,
+    fontWeight: "700",
   },
 });
 

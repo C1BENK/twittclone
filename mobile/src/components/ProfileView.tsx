@@ -65,7 +65,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
             onPress={() => router.back()}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={isOwnProfile ? "Keluar" : "Kembali"}
             style={({ pressed }) => [styles.topBarButton, pressed && styles.pressed]}
           >
             <Ionicons name="arrow-back" size={22} color={colors.text} />
@@ -74,11 +74,11 @@ const ProfileView = ({ username }: ProfileViewProps) => {
 
         <View style={styles.topBarTitle}>
           <Text style={styles.topBarName} numberOfLines={1}>
-            {user ? displayName : "Profile"}
+            {user ? displayName : "Profil"}
           </Text>
           {user ? (
             <Text style={styles.topBarSubtitle}>
-              {formatCount(user.postsCount ?? postsState.posts.length)} posts
+              {formatCount(user.postsCount ?? postsState.posts.length)} postingan
             </Text>
           ) : null}
         </View>
@@ -88,7 +88,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
             onPress={handleSignOut}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Log out"
+            accessibilityLabel="Keluar dari akun"
             style={({ pressed }) => [styles.topBarButton, pressed && styles.pressed]}
           >
             <Ionicons name="log-out-outline" size={22} color={colors.text} />
@@ -117,8 +117,10 @@ const ProfileView = ({ username }: ProfileViewProps) => {
         {topBar}
         <EmptyState
           icon="alert-circle-outline"
-          title="This account doesn't exist"
-          subtitle="Try searching for another account."
+          title="Akun tidak ditemukan"
+          subtitle="Mungkin username-nya salah ketik atau akunnya sudah dihapus."
+          actionLabel="Coba lagi"
+          onAction={() => refetchProfile()}
         />
       </View>
     );
@@ -131,7 +133,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
           <Image source={{ uri: user.bannerImage }} style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
           <LinearGradient
-            colors={["#1d9bf0", "#5b2bd9", "#16181c"]}
+            colors={["#111113", "#1b1b1f"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -151,7 +153,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
                 onPress={() => router.push("/edit-profile")}
                 style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
               >
-                <Text style={styles.editButtonText}>Edit profile</Text>
+                <Text style={styles.editButtonText}>Edit profil</Text>
               </Pressable>
             ) : (
               <FollowButton
@@ -181,7 +183,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
         {user.openToCollaborate ? (
           <View style={styles.collabBadge}>
             <Ionicons name="git-network-outline" size={13} color={colors.repost} />
-            <Text style={styles.collabBadgeText}>Open to collaborate</Text>
+            <Text style={styles.collabBadgeText}>Terbuka untuk kolaborasi</Text>
           </View>
         ) : null}
 
@@ -206,7 +208,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
           ) : null}
           <View style={styles.metaItem}>
             <Ionicons name="calendar-outline" size={16} color={colors.textSecondary} />
-            <Text style={styles.metaText}>Joined {formatJoinedDate(user.createdAt)}</Text>
+            <Text style={styles.metaText}>Bergabung {formatJoinedDate(user.createdAt)}</Text>
           </View>
         </View>
 
@@ -216,7 +218,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
               <Pressable
                 onPress={() => openLink(user.githubUrl)}
                 accessibilityRole="link"
-                accessibilityLabel="GitHub profile"
+                accessibilityLabel="Profil GitHub"
                 style={({ pressed }) => [styles.linkChip, pressed && styles.pressed]}
               >
                 <Ionicons name="logo-github" size={15} color={colors.blue} />
@@ -229,7 +231,7 @@ const ProfileView = ({ username }: ProfileViewProps) => {
               <Pressable
                 onPress={() => openLink(user.websiteUrl)}
                 accessibilityRole="link"
-                accessibilityLabel="Portfolio website"
+                accessibilityLabel="Website portofolio"
                 style={({ pressed }) => [styles.linkChip, pressed && styles.pressed]}
               >
                 <Ionicons name="link-outline" size={15} color={colors.blue} />
@@ -243,16 +245,36 @@ const ProfileView = ({ username }: ProfileViewProps) => {
 
         <View style={styles.countsRow}>
           <Text style={styles.countText}>
-            <Text style={styles.countNumber}>{formatCount(user.followingCount)}</Text> Following
+            <Text style={styles.countNumber}>{formatCount(user.followingCount)}</Text> Mengikuti
           </Text>
           <Text style={styles.countText}>
-            <Text style={styles.countNumber}>{formatCount(user.followersCount)}</Text> Followers
+            <Text style={styles.countNumber}>{formatCount(user.followersCount)}</Text> Pengikut
           </Text>
         </View>
 
+        {isOwnProfile ? (
+          <Pressable
+            onPress={() => router.push("/contribute")}
+            accessibilityRole="button"
+            accessibilityLabel="Buka papan ide dan kontribusi"
+            style={({ pressed }) => [styles.contributeLink, pressed && styles.pressed]}
+          >
+            <View style={styles.contributeIcon}>
+              <Ionicons name="bulb-outline" size={18} color={colors.text} />
+            </View>
+            <View style={styles.contributeCopy}>
+              <Text style={styles.contributeTitle}>Papan ide dan kontribusi</Text>
+              <Text style={styles.contributeSubtitle}>
+                Usul perubahan UI, fitur web, atau kirim kode lewat GitHub
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+
         <View style={styles.tabs}>
           <View style={styles.tabActive}>
-            <Text style={styles.tabActiveText}>Posts</Text>
+            <Text style={styles.tabActiveText}>Postingan</Text>
             <View style={styles.tabIndicator} />
           </View>
         </View>
@@ -291,11 +313,11 @@ const ProfileView = ({ username }: ProfileViewProps) => {
           ) : postsState.isLoading ? undefined : (
             <EmptyState
               icon="document-text-outline"
-              title={isOwnProfile ? "You haven't posted yet" : "No posts yet"}
+              title="Belum ada postingan"
               subtitle={
                 isOwnProfile
-                  ? "When you post, it will show up here."
-                  : `When @${user.username} posts, it will show up here.`
+                  ? "Postingan yang kamu buat bakal muncul di sini."
+                  : `Postingan @${user.username} bakal muncul di sini.`
               }
             />
           )
@@ -321,10 +343,10 @@ const ProfileView = ({ username }: ProfileViewProps) => {
 
       <ConfirmDialog
         visible={isConfirmOpen}
-        title="Log out of Devora?"
-        message="You can always log back in at any time."
-        confirmLabel="Log out"
-        cancelLabel="Cancel"
+        title="Keluar dari Devora?"
+        message="Kamu bisa masuk lagi kapan saja."
+        confirmLabel="Keluar"
+        cancelLabel="Batal"
         destructive
         onCancel={cancelSignOut}
         onConfirm={confirmSignOut}
@@ -354,7 +376,7 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
+    borderRadius: 8,
   },
   topBarSpacer: {
     width: 44,
@@ -373,15 +395,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   founderPill: {
-    backgroundColor: colors.blue,
-    borderRadius: 999,
-    paddingHorizontal: 8,
+    backgroundColor: colors.text,
+    borderRadius: 4,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     marginLeft: 2,
     alignSelf: "center",
   },
   founderText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.4,
@@ -417,8 +439,8 @@ const styles = StyleSheet.create({
   editButton: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 18,
+    borderRadius: 8,
+    paddingHorizontal: 16,
     height: 34,
     alignItems: "center",
     justifyContent: "center",
@@ -461,7 +483,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,186,124,0.12)",
     borderWidth: 1,
     borderColor: "rgba(0,186,124,0.4)",
-    borderRadius: 999,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginTop: 10,
@@ -502,8 +524,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     backgroundColor: colors.blueSoft,
-    borderRadius: 999,
-    paddingHorizontal: 10,
+    borderRadius: 6,
+    paddingHorizontal: 9,
     paddingVertical: 5,
     maxWidth: "100%",
   },
@@ -547,6 +569,42 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontWeight: "700",
   },
+  contributeLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  contributeIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  contributeCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  contributeTitle: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  contributeSubtitle: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 1,
+  },
   tabs: {
     flexDirection: "row",
     marginTop: 16,
@@ -566,9 +624,9 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   tabIndicator: {
-    height: 3,
-    width: 56,
-    borderRadius: 999,
+    height: 2,
+    width: 48,
+    borderRadius: 1,
     backgroundColor: colors.blue,
   },
   footerLoader: {

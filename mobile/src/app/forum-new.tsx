@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import TechIcon from "../components/TechIcon";
 import { TOPICS } from "../constants/devora";
 import { colors, radii } from "../constants/theme";
 import { useCreateThread } from "../../hooks/useForum";
@@ -73,7 +74,7 @@ export default function NewThreadScreen() {
           <Pressable
             onPress={goBack}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel="Tutup"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
           >
             <Ionicons name="close" size={22} color={colors.text} />
@@ -91,7 +92,7 @@ export default function NewThreadScreen() {
             ]}
           >
             {createThread.isPending ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
               <Text style={styles.postButtonText}>Posting</Text>
             )}
@@ -125,12 +126,13 @@ export default function NewThreadScreen() {
                 onPress={() => setCategory(item.value)}
                 accessibilityRole="button"
                 accessibilityLabel={`Kategori ${item.label}`}
+                accessibilityState={{ selected: active }}
                 style={[
                   styles.categoryChip,
-                  active && { borderColor: item.color, backgroundColor: `${item.color}22` },
+                  active && { borderColor: item.color, backgroundColor: `${item.color}1a` },
                 ]}
               >
-                <Ionicons name={item.icon} size={15} color={active ? item.color : colors.textSecondary} />
+                <TechIcon tech={item.tech} size={15} color={active ? item.color : colors.textSecondary} />
                 <Text style={[styles.categoryText, active && { color: colors.text }]}>
                   {item.label}
                 </Text>
@@ -190,7 +192,7 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: -8,
@@ -202,18 +204,18 @@ const styles = StyleSheet.create({
   },
   postButton: {
     backgroundColor: colors.blue,
-    borderRadius: 999,
+    borderRadius: 10,
     height: 32,
     minWidth: 78,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   postButtonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   postButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -255,9 +257,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,

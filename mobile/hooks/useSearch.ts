@@ -14,39 +14,49 @@ export const useSearchUsers = (query: string) => {
   const { currentUser } = useCurrentUser();
   const trimmed = query.trim();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["userSearch", trimmed],
     queryFn: () => userApi.searchUsers(api, trimmed),
     enabled: trimmed.length >= 2,
     staleTime: 15 * 1000,
   });
 
-  return { users: withoutCurrentUser(data ?? [], currentUser?._id), isLoading, error };
+  return {
+    users: withoutCurrentUser(data ?? [], currentUser?._id),
+    isLoading,
+    error,
+    refetch,
+  };
 };
 
 export const useSearchPosts = (query: string) => {
   const api = useApiClient();
   const trimmed = query.trim();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["postSearch", trimmed],
     queryFn: () => postApi.searchPosts(api, trimmed),
     enabled: trimmed.length >= 2,
     staleTime: 15 * 1000,
   });
 
-  return { posts: data ?? [], isLoading, error };
+  return { posts: data ?? [], isLoading, error, refetch };
 };
 
 export const useSuggestedUsers = () => {
   const api = useApiClient();
   const { currentUser } = useCurrentUser();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["suggestedUsers"],
     queryFn: () => userApi.suggestedUsers(api),
     staleTime: 60 * 1000,
   });
 
-  return { users: withoutCurrentUser(data ?? [], currentUser?._id), isLoading, error };
+  return {
+    users: withoutCurrentUser(data ?? [], currentUser?._id),
+    isLoading,
+    error,
+    refetch,
+  };
 };

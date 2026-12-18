@@ -2,8 +2,10 @@ import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 
 import { ROOM_TOPICS } from "../models/room.model.js";
+import Notification from "../models/notification.model.js";
 import Thread from "../models/thread.model.js";
 import ThreadReply from "../models/threadReply.model.js";
+import { createNotification } from "../utils/notification.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
 import { escapeRegex } from "../utils/regex.js";
 import { sanitizeList } from "../utils/sanitize.js";
@@ -183,6 +185,7 @@ export const deleteThread = asyncHandler(async (req, res) => {
 
   await Promise.all([
     ThreadReply.deleteMany({ thread: thread._id }),
+    Notification.deleteMany({ thread: thread._id }),
     Thread.deleteOne({ _id: thread._id }),
   ]);
 
@@ -225,7 +228,7 @@ export const createThreadReply = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Invalid thread id" });
   }
 
-  const thread = await Thread.findById(id).select("_id");
+  const thread = await Thread.findById(id).select("_id user");
 
   if (!thread) {
     return res.status(404).json({ error: "Thread not found" });
@@ -249,6 +252,13 @@ export const createThreadReply = asyncHandler(async (req, res) => {
 
   await Thread.updateOne({ _id: thread._id }, { $inc: { repliesCount: 1 } });
   await reply.populate(populateReplyUser);
+  await createNotification({
+    from: req.currentUser._id,
+    to: thread.user,
+    type: "thread_reply",
+    thread: thread._id,
+    threadReply: reply._id,
+  });
 
   return res.status(201).json({ reply: serializeThreadReply(reply) });
 });
@@ -279,6 +289,7 @@ export const deleteThreadReply = asyncHandler(async (req, res) => {
     { _id: reply.thread, repliesCount: { $gt: 0 } },
     { $inc: { repliesCount: -1 } }
   );
+  await Notification.deleteMany({ threadReply: reply._id });
 
   return res.status(200).json({ message: "Reply deleted", replyId: reply._id });
 });

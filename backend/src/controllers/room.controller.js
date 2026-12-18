@@ -2,8 +2,10 @@ import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 
 import Room, { ROOM_TOPICS } from "../models/room.model.js";
+import Notification from "../models/notification.model.js";
 import RoomMessage from "../models/roomMessage.model.js";
 import User from "../models/user.model.js";
+import { createNotification } from "../utils/notification.js";
 import { getPagination, paginationMeta } from "../utils/pagination.js";
 import { sanitizeList, slugify } from "../utils/sanitize.js";
 import {
@@ -47,7 +49,13 @@ const DEFAULT_ROOMS = [
   },
 ];
 
-const TOPIC_ACCENTS = ["#7c5cff", "#1d9bf0", "#00ba7c", "#ff7a45", "#f91880", "#f7df1e"];
+const TOPIC_ACCENTS = ["#3776ab", "#e2b714", "#3fb950", "#e34f26", "#f7df1e", "#a1a1aa"];
+
+const populateReplyPreview = {
+  path: "replyTo",
+  select: "content code user",
+  populate: { path: "user", select: PUBLIC_USER_FIELDS },
+};
 
 // Seeds the four default public rooms on first access. Upserts keep this
 // idempotent when two requests race or multiple serverless instances boot.
@@ -174,6 +182,7 @@ export const getRoomMessages = asyncHandler(async (req, res) => {
           .skip(start)
           .limit(take)
           .populate({ path: "user", select: PUBLIC_USER_FIELDS })
+          .populate(populateReplyPreview)
       : [];
 
   return res.status(200).json({
@@ -184,7 +193,7 @@ export const getRoomMessages = asyncHandler(async (req, res) => {
 
 export const createRoomMessage = asyncHandler(async (req, res) => {
   const slug = String(req.params.slug || "").toLowerCase();
-  const room = await Room.findOne({ slug }).select("_id");
+  const room = await Room.findOne({ slug }).select("_id slug name");
 
   if (!room) {
     return res.status(404).json({ error: "Room not found" });
@@ -209,16 +218,46 @@ export const createRoomMessage = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: "Code must be at most 6000 characters" });
   }
 
+  let replyTo = null;
+
+  if (req.body.replyTo) {
+    if (!mongoose.isValidObjectId(req.body.replyTo)) {
+      return res.status(400).json({ error: "Invalid reply target" });
+    }
+
+    replyTo = await RoomMessage.findOne({
+      _id: req.body.replyTo,
+      room: room._id,
+    }).select("_id user room");
+
+    if (!replyTo) {
+      return res.status(404).json({ error: "Pesan yang dibalas tidak ditemukan" });
+    }
+  }
+
   const message = await RoomMessage.create({
     room: room._id,
     user: req.currentUser._id,
     content,
     code,
     language: code ? language || "text" : "",
+    replyTo: replyTo?._id ?? null,
   });
 
   await Room.updateOne({ _id: room._id }, { $inc: { messagesCount: 1 } });
   await message.populate({ path: "user", select: PUBLIC_USER_FIELDS });
+  await message.populate(populateReplyPreview);
+
+  if (replyTo) {
+    await createNotification({
+      from: req.currentUser._id,
+      to: replyTo.user,
+      type: "room_reply",
+      room: room._id,
+      roomMessage: message._id,
+      roomSlug: room.slug,
+    });
+  }
 
   return res.status(201).json({ message: serializeRoomMessage(message) });
 });
@@ -250,6 +289,7 @@ export const deleteRoomMessage = asyncHandler(async (req, res) => {
     { _id: message.room, messagesCount: { $gt: 0 } },
     { $inc: { messagesCount: -1 } }
   );
+  await Notification.deleteMany({ roomMessage: message._id });
 
   return res.status(200).json({ message: "Message deleted", messageId: message._id });
 });

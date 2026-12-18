@@ -56,8 +56,12 @@ export const useRoomMessages = (slug?: string) => {
   });
 
   const sendMutation = useMutation({
-    mutationFn: (payload: { content?: string; code?: string; language?: string }) =>
-      roomApi.sendMessage(api, slug as string, payload),
+    mutationFn: (payload: {
+      content?: string;
+      code?: string;
+      language?: string;
+      replyTo?: string;
+    }) => roomApi.sendMessage(api, slug as string, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: ["room", slug] });

@@ -15,8 +15,8 @@ type ConfirmDialogProps = {
 
 // Cross-platform confirmation dialog. (Alert.alert with buttons is a
 // no-op on react-native-web, so confirmations must not rely on it.)
-// The backdrop is a sibling of the card — never a parent of the buttons —
-// to avoid nested-button markup on web.
+// The backdrop is a sibling of the card, not a parent of the buttons, to
+// avoid nested-button markup on web.
 export default function ConfirmDialog({
   visible,
   title,
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     height: 44,
-    borderRadius: radii.full,
+    borderRadius: radii.md,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -123,15 +123,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   confirmButton: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.blue,
   },
   confirmText: {
-    color: colors.black,
+    color: colors.onAccent,
     fontSize: 15,
     fontWeight: "700",
   },
   destructiveButton: {
-    backgroundColor: "#f4212e",
+    backgroundColor: colors.danger,
   },
   destructiveText: {
     color: colors.white,

@@ -9,6 +9,10 @@ const populateNotification = [
   { path: "from", select: PUBLIC_USER_FIELDS },
   { path: "post", select: "content image createdAt" },
   { path: "comment", select: "content createdAt" },
+  { path: "thread", select: "title category createdAt" },
+  { path: "threadReply", select: "body createdAt" },
+  { path: "room", select: "name slug" },
+  { path: "roomMessage", select: "content code createdAt" },
 ];
 
 export const getNotifications = asyncHandler(async (req, res) => {

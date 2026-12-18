@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
 import { Ionicons } from "@expo/vector-icons";
 
+import { getTechMeta } from "./tech";
+
 export type TopicValue = "python" | "javascript" | "backend" | "frontend" | "general";
 
 export type TopicMeta = {
@@ -8,14 +10,21 @@ export type TopicMeta = {
   label: string;
   color: string;
   icon: ComponentProps<typeof Ionicons>["name"];
+  tech: string;
 };
 
 export const TOPICS: TopicMeta[] = [
-  { value: "python", label: "Python", color: "#3776ab", icon: "logo-python" },
-  { value: "javascript", label: "JavaScript", color: "#e8c500", icon: "logo-javascript" },
-  { value: "backend", label: "Backend", color: "#00ba7c", icon: "server-outline" },
-  { value: "frontend", label: "Frontend", color: "#ff7a45", icon: "color-palette-outline" },
-  { value: "general", label: "Umum", color: "#7c5cff", icon: "chatbubbles-outline" },
+  { value: "python", label: "Python", color: "#4b8bbe", icon: "logo-python", tech: "python" },
+  {
+    value: "javascript",
+    label: "JavaScript",
+    color: "#f7df1e",
+    icon: "logo-javascript",
+    tech: "javascript",
+  },
+  { value: "backend", label: "Backend", color: "#3fb950", icon: "server-outline", tech: "backend" },
+  { value: "frontend", label: "Frontend", color: "#61dafb", icon: "color-palette-outline", tech: "frontend" },
+  { value: "general", label: "Umum", color: "#a1a1aa", icon: "chatbubbles-outline", tech: "general" },
 ];
 
 export const getTopicMeta = (topic?: string): TopicMeta =>
@@ -41,21 +50,5 @@ export const CODE_LANGUAGES = [
   "text",
 ];
 
-export const snippetLanguageColor = (language: string) => {
-  const map: Record<string, string> = {
-    javascript: "#e8c500",
-    typescript: "#3178c6",
-    python: "#3776ab",
-    html: "#e34f26",
-    css: "#264de4",
-    sql: "#00ba7c",
-    bash: "#4eaa25",
-    go: "#00add8",
-    java: "#f89820",
-    php: "#777bb4",
-    csharp: "#9b4f96",
-    cpp: "#00599c",
-  };
-
-  return map[language] ?? "#7c5cff";
-};
+export const snippetLanguageColor = (language: string) =>
+  getTechMeta(language).color;

@@ -76,7 +76,7 @@ export default function NewCollabScreen() {
           <Pressable
             onPress={goBack}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel="Tutup"
             style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
           >
             <Ionicons name="close" size={22} color={colors.text} />
@@ -94,7 +94,7 @@ export default function NewCollabScreen() {
             ]}
           >
             {createCollab.isPending ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
               <Text style={styles.postButtonText}>Posting</Text>
             )}
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: -8,
@@ -203,18 +203,18 @@ const styles = StyleSheet.create({
   },
   postButton: {
     backgroundColor: colors.blue,
-    borderRadius: 999,
+    borderRadius: 10,
     height: 32,
     minWidth: 78,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   postButtonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   postButtonText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: "700",
   },

@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Avatar from "../../components/Avatar";
 import EmptyState from "../../components/EmptyState";
+import TechIcon from "../../components/TechIcon";
 import { getTopicMeta, TOPICS } from "../../constants/devora";
 import { colors, radii } from "../../constants/theme";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
@@ -35,6 +36,7 @@ export default function ForumScreen() {
     isRefetching,
     isFetchingNextPage,
     hasNextPage,
+    error,
     refetch,
     fetchNextPage,
     toggleLike,
@@ -52,8 +54,8 @@ export default function ForumScreen() {
           style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
         >
           <View style={styles.cardTop}>
-            <View style={[styles.categoryPill, { backgroundColor: `${meta.color}22`, borderColor: `${meta.color}55` }]}>
-              <Ionicons name={meta.icon} size={12} color={meta.color} />
+            <View style={[styles.categoryPill, { backgroundColor: `${meta.color}1a`, borderColor: `${meta.color}40` }]}>
+              <TechIcon tech={meta.tech} size={13} color={meta.color} />
               <Text style={[styles.categoryText, { color: meta.color }]}>{meta.label}</Text>
             </View>
             {item.isSolved ? (
@@ -104,7 +106,7 @@ export default function ForumScreen() {
               onPress={() => toggleLike(item._id)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={item.isLiked ? "Unlike discussion" : "Like discussion"}
+              accessibilityLabel={item.isLiked ? "Batal suka diskusi" : "Suka diskusi"}
               style={({ pressed }) => [styles.statButton, pressed && styles.pressed]}
             >
               <Ionicons
@@ -133,10 +135,18 @@ export default function ForumScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>Forum Diskusi</Text>
           <Text style={styles.headerSubtitle}>Tanya jawab seputar coding</Text>
         </View>
+        <Pressable
+          onPress={() => router.push("/forum-new")}
+          accessibilityRole="button"
+          accessibilityLabel="Buat diskusi baru"
+          style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
+        >
+          <Ionicons name="add" size={22} color={colors.text} />
+        </Pressable>
       </View>
 
       <View>
@@ -150,6 +160,8 @@ export default function ForumScreen() {
               key={item.value}
               onPress={() => setCategory(item.value)}
               accessibilityRole="button"
+              accessibilityLabel={`Filter ${item.label}`}
+              accessibilityState={{ selected: category === item.value }}
               style={[styles.filterChip, category === item.value && styles.filterChipActive]}
             >
               <Text
@@ -172,19 +184,29 @@ export default function ForumScreen() {
         ListEmptyComponent={
           isLoading ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={colors.blue} />
+              <ActivityIndicator color={colors.text} />
             </View>
+          ) : error ? (
+            <EmptyState
+              icon="cloud-offline-outline"
+              title="Forum gagal dimuat"
+              subtitle="Coba muat ulang beberapa detik lagi."
+              actionLabel="Coba lagi"
+              onAction={() => refetch()}
+            />
           ) : (
             <EmptyState
               icon="newspaper-outline"
               title="Belum ada diskusi"
-              subtitle="Mulai topik baru, tanyakan masalah kodingmu, atau bagikan insight."
+              subtitle="Buka topik kalau ada yang bikin macet, atau bagikan hal yang baru kamu pelajari."
+              actionLabel="Buat diskusi"
+              onAction={() => router.push("/forum-new")}
             />
           )
         }
         ListFooterComponent={
           isFetchingNextPage ? (
-            <ActivityIndicator color={colors.blue} style={styles.footerLoader} />
+            <ActivityIndicator color={colors.text} style={styles.footerLoader} />
           ) : undefined
         }
         refreshControl={
@@ -210,7 +232,7 @@ export default function ForumScreen() {
         accessibilityLabel="Buat diskusi baru"
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
       >
-        <Ionicons name="add" size={28} color={colors.white} />
+        <Ionicons name="add" size={24} color={colors.onAccent} />
       </Pressable>
     </View>
   );
@@ -222,19 +244,33 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingTop: 6,
     paddingBottom: 10,
   },
+  headerCopy: {
+    flex: 1,
+  },
   headerTitle: {
     color: colors.text,
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 19,
+    fontWeight: "700",
+    letterSpacing: -0.2,
   },
   headerSubtitle: {
     color: colors.textSecondary,
-    fontSize: 13,
-    marginTop: 2,
+    fontSize: 12,
+    marginTop: 1,
+  },
+  headerButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
   },
   filterRow: {
     gap: 8,
@@ -243,8 +279,8 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     height: 32,
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    paddingHorizontal: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -285,8 +321,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 8,
+    borderRadius: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
   },
   categoryText: {
@@ -297,9 +333,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "rgba(0,186,124,0.12)",
-    borderRadius: 999,
-    paddingHorizontal: 8,
+    backgroundColor: "rgba(63,185,80,0.12)",
+    borderRadius: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
   },
   solvedText: {
@@ -383,19 +419,19 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    right: 18,
-    bottom: 18,
-    width: 56,
-    height: 56,
-    borderRadius: 999,
+    right: 16,
+    bottom: 16,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 5,
   },
   fabPressed: {
     backgroundColor: colors.bluePressed,

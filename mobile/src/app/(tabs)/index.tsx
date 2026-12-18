@@ -16,7 +16,7 @@ import Avatar from "../../components/Avatar";
 import DevoraLogo from "../../components/DevoraLogo";
 import EmptyState from "../../components/EmptyState";
 import PostCard from "../../components/PostCard";
-import { colors } from "../../constants/theme";
+import { colors, radii } from "../../constants/theme";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
 import { useNotifications } from "../../../hooks/useNotification";
 import { usePosts } from "../../../hooks/usePost";
@@ -55,7 +55,7 @@ export default function HomeScreen() {
     if (isLoading) {
       return (
         <View style={styles.loading}>
-          <ActivityIndicator color={colors.blue} />
+          <ActivityIndicator color={colors.text} />
         </View>
       );
     }
@@ -64,8 +64,10 @@ export default function HomeScreen() {
       return (
         <EmptyState
           icon="cloud-offline-outline"
-          title="Something went wrong"
-          subtitle="We couldn't load your timeline. Pull to refresh and try again."
+          title="Beranda gagal dimuat"
+          subtitle="Server belum menjawab. Coba muat ulang sebentar lagi."
+          actionLabel="Coba lagi"
+          onAction={() => refetch()}
         />
       );
     }
@@ -74,17 +76,21 @@ export default function HomeScreen() {
       return (
         <EmptyState
           icon="people-outline"
-          title="Nothing to see here — yet"
-          subtitle="Follow people to see their posts in this timeline."
+          title="Belum ada postingan dari yang kamu ikuti"
+          subtitle="Ikuti beberapa orang dulu, nanti postingan mereka masuk ke tab ini."
+          actionLabel="Cari orang"
+          onAction={() => router.push("/search")}
         />
       );
     }
 
     return (
       <EmptyState
-        icon="sparkles-outline"
-        title="Selamat datang di Devora"
-        subtitle="Bagikan progres coding-mu, lalu ikut diskusi di Rooms dan Forum."
+        icon="create-outline"
+        title="Belum ada postingan"
+        subtitle="Mulai dari progres hari ini, error yang lagi kamu kejar, atau pertanyaan buat komunitas."
+        actionLabel="Tulis postingan"
+        onAction={() => router.push("/compose")}
       />
     );
   };
@@ -92,29 +98,40 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
-        <Avatar user={currentUser} size={32} onPress={() => router.push("/profile")} />
-        <DevoraLogo size={28} />
+        <Pressable
+          onPress={() => router.push("/profile")}
+          accessibilityRole="button"
+          accessibilityLabel="Buka profil kamu"
+          hitSlop={6}
+        >
+          <Avatar user={currentUser} size={32} />
+        </Pressable>
+        <DevoraLogo size={26} />
         <View style={styles.topBarActions}>
           <Pressable
             onPress={() => router.push("/search")}
-            hitSlop={10}
+            hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Search"
+            accessibilityLabel="Cari"
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
-            <Ionicons name="search-outline" size={22} color={colors.text} />
+            <Ionicons name="search-outline" size={21} color={colors.text} />
           </Pressable>
           <Pressable
             onPress={() => router.push("/notifications")}
-            hitSlop={10}
+            hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Notifications"
+            accessibilityLabel={
+              unreadCount > 0 ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"
+            }
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
-            <Ionicons name="notifications-outline" size={22} color={colors.text} />
+            <Ionicons name="notifications-outline" size={21} color={colors.text} />
             {unreadCount > 0 ? (
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+                <Text style={styles.badgeText}>
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </Text>
               </View>
             ) : null}
           </Pressable>
@@ -122,15 +139,27 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.feedTabs}>
-        <Pressable style={styles.feedTab} onPress={() => setFeed("for-you")}>
+        <Pressable
+          style={styles.feedTab}
+          onPress={() => setFeed("for-you")}
+          accessibilityRole="tab"
+          accessibilityLabel="Untukmu"
+          accessibilityState={{ selected: feed === "for-you" }}
+        >
           <Text style={[styles.feedTabText, feed === "for-you" && styles.feedTabTextActive]}>
-            For you
+            Untukmu
           </Text>
           {feed === "for-you" ? <View style={styles.feedIndicator} /> : null}
         </Pressable>
-        <Pressable style={styles.feedTab} onPress={() => setFeed("following")}>
+        <Pressable
+          style={styles.feedTab}
+          onPress={() => setFeed("following")}
+          accessibilityRole="tab"
+          accessibilityLabel="Mengikuti"
+          accessibilityState={{ selected: feed === "following" }}
+        >
           <Text style={[styles.feedTabText, feed === "following" && styles.feedTabTextActive]}>
-            Following
+            Mengikuti
           </Text>
           {feed === "following" ? <View style={styles.feedIndicator} /> : null}
         </Pressable>
@@ -154,7 +183,7 @@ export default function HomeScreen() {
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={
           isFetchingNextPage ? (
-            <ActivityIndicator color={colors.blue} style={styles.footerLoader} />
+            <ActivityIndicator color={colors.text} style={styles.footerLoader} />
           ) : undefined
         }
         refreshControl={
@@ -176,10 +205,10 @@ export default function HomeScreen() {
       <Pressable
         onPress={() => router.push("/compose")}
         accessibilityRole="button"
-        accessibilityLabel="Compose post"
+        accessibilityLabel="Tulis postingan baru"
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
       >
-        <Ionicons name="pencil" size={22} color={colors.white} />
+        <Ionicons name="add" size={24} color={colors.onAccent} />
       </Pressable>
     </View>
   );
@@ -200,29 +229,29 @@ const styles = StyleSheet.create({
   topBarActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 2,
   },
   badge: {
     position: "absolute",
-    top: 2,
-    right: 2,
+    top: 4,
+    right: 4,
     minWidth: 15,
     height: 15,
-    borderRadius: 999,
+    borderRadius: 8,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 3,
   },
   badgeText: {
-    color: colors.white,
+    color: colors.onAccent,
     fontSize: 9,
     fontWeight: "800",
   },
   iconButton: {
     width: 36,
     height: 36,
-    borderRadius: 999,
+    borderRadius: radii.md,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -238,22 +267,21 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: 14,
+    paddingTop: 12,
   },
   feedTabText: {
     color: colors.textSecondary,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
-    paddingBottom: 12,
+    paddingBottom: 11,
   },
   feedTabTextActive: {
     color: colors.text,
     fontWeight: "700",
   },
   feedIndicator: {
-    height: 3,
-    width: 56,
-    borderRadius: 999,
+    height: 2,
+    width: 44,
     backgroundColor: colors.blue,
   },
   loading: {
@@ -266,18 +294,18 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     right: 16,
-    bottom: 18,
-    width: 54,
-    height: 54,
-    borderRadius: 999,
+    bottom: 16,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 5,
   },
   fabPressed: {
     backgroundColor: colors.bluePressed,

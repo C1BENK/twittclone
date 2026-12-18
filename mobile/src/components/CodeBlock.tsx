@@ -3,7 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii } from "../constants/theme";
-import { snippetLanguageColor } from "../constants/devora";
+import { getTechMeta } from "../constants/tech";
+import TechIcon from "./TechIcon";
 
 type CodeBlockProps = {
   code: string;
@@ -36,23 +37,20 @@ const CodeBlock = ({ code, language = "text", compact = false }: CodeBlockProps)
     }
   };
 
+  const meta = getTechMeta(language);
+
   return (
     <View style={[styles.wrapper, compact && styles.wrapperCompact]}>
       <View style={styles.header}>
         <View style={styles.languageBadge}>
-          <View
-            style={[
-              styles.languageDot,
-              { backgroundColor: snippetLanguageColor(language) },
-            ]}
-          />
-          <Text style={styles.languageText}>{language || "text"}</Text>
+          <TechIcon tech={language} size={13} color={meta.color} />
+          <Text style={styles.languageText}>{meta.label}</Text>
         </View>
         <Pressable
           onPress={handleCopy}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Copy code"
+          accessibilityLabel={copied ? "Kode tersalin" : "Salin kode"}
           style={({ pressed }) => [styles.copyButton, pressed && styles.pressed]}
         >
           <Ionicons
@@ -61,7 +59,7 @@ const CodeBlock = ({ code, language = "text", compact = false }: CodeBlockProps)
             color={copied ? colors.repost : colors.textSecondary}
           />
           <Text style={[styles.copyText, copied && styles.copyTextDone]}>
-            {copied ? "Copied" : "Copy"}
+            {copied ? "Tersalin" : "Salin"}
           </Text>
         </Pressable>
       </View>
@@ -94,17 +92,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.codeBorder,
-    backgroundColor: "#11161d",
+    backgroundColor: colors.surface,
   },
   languageBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  languageDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
   },
   languageText: {
     color: colors.textSecondary,

@@ -29,6 +29,11 @@ const roomMessageSchema = new mongoose.Schema(
       default: "",
       maxLength: 24,
     },
+    replyTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "RoomMessage",
+      default: null,
+    },
   },
   {
     timestamps: true,

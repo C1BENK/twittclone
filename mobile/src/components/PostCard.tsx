@@ -32,8 +32,8 @@ const PostCard = ({
     try {
       await Share.share({
         message: post.content
-          ? `${post.content}\n\n— ${getDisplayName(post.user)} (@${post.user.username})`
-          : `Check out this post by @${post.user.username}`,
+          ? `${post.content}\n\nDari ${getDisplayName(post.user)} (@${post.user.username}) di Devora`
+          : `Lihat postingan @${post.user.username} di Devora`,
       });
     } catch {
       // The share sheet was dismissed.
@@ -73,7 +73,7 @@ const PostCard = ({
               onPress={openMenu}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Post options"
+              accessibilityLabel="Opsi postingan"
               style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
             >
               <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
@@ -86,7 +86,7 @@ const PostCard = ({
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
-          accessibilityLabel="Open post"
+          accessibilityLabel="Buka postingan"
         >
           {post.content ? <Text style={styles.content}>{post.content}</Text> : null}
 
@@ -103,18 +103,18 @@ const PostCard = ({
         <View style={styles.actions}>
           <ActionButton
             icon="chatbubble-outline"
-            label="Reply"
+            label="Balas"
             count={post.commentsCount}
             onPress={onReply}
           />
           <ActionButton
             icon={post.isLiked ? "heart" : "heart-outline"}
-            label={post.isLiked ? "Unlike" : "Like"}
+            label={post.isLiked ? "Batal suka" : "Suka"}
             color={post.isLiked ? colors.like : colors.textSecondary}
             count={post.likesCount}
             onPress={onLike}
           />
-          <ActionButton icon="share-outline" label="Share post" onPress={handleShare} />
+          <ActionButton icon="share-outline" label="Bagikan postingan" onPress={handleShare} />
         </View>
       </View>
 
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   more: {
     width: 28,
     height: 28,
-    borderRadius: 999,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     marginTop: -4,
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     aspectRatio: 16 / 9,
-    borderRadius: 16,
+    borderRadius: 10,
     marginTop: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
